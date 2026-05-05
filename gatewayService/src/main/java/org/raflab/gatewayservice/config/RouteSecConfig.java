@@ -63,7 +63,19 @@ public class RouteSecConfig {
             new RouteRule("POST",   "/api/tax-rates/",       List.of("ROLE_ADMIN")),
 
             new RouteRule("POST",   "/api/adventures/",List.of("ROLE_ADMIN", "ROLE_GUIDE")),
-            new RouteRule(null,     "/",               List.of("ROLE_ADMIN","ROLE_GUEST","ROLE_GUIDE","ROLE_HOST","ROLE_SUPPORT"))
+            new RouteRule(null,     "/",               List.of("ROLE_ADMIN","ROLE_GUEST","ROLE_GUIDE","ROLE_HOST","ROLE_SUPPORT")),
+
+            //Advenures service - avanture
+            new RouteRule("GET",    "/api/avanture/",     List.of("ROLE_ADMIN", "ROLE_GUEST", "ROLE_HOST")),
+            new RouteRule("POST",   "/api/avanture/",     List.of("ROLE_ADMIN", "ROLE_HOST")),
+            new RouteRule("PUT",    "/api/avanture/",     List.of("ROLE_ADMIN", "ROLE_HOST")),
+            new RouteRule("DELETE", "/api/avanture/",     List.of("ROLE_ADMIN", "ROLE_HOST")),
+
+            //Vodici service - vodici
+            new RouteRule("GET",    "/api/vodici/",     List.of("ROLE_ADMIN", "ROLE_GUEST", "ROLE_HOST")),
+            new RouteRule("POST",   "/api/vodici/",     List.of("ROLE_ADMIN", "ROLE_HOST")),
+            new RouteRule("PUT",    "/api/vodici/",     List.of("ROLE_ADMIN", "ROLE_HOST")),
+            new RouteRule("DELETE", "/api/vodici/",     List.of("ROLE_ADMIN", "ROLE_HOST"))
     );
 
     public boolean isAllowed(String method, String path, List<String> userRoles) {
