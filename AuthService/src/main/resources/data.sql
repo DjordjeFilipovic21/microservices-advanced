@@ -1,11 +1,13 @@
--- Brisanje postojećih podataka (opciono, za H2)
+-- Brisanje postojećih podataka
+SET FOREIGN_KEY_CHECKS=0;
 DELETE FROM user_roles;
 DELETE FROM users;
 DELETE FROM roles;
+SET FOREIGN_KEY_CHECKS=1;
 
--- Resetovanje auto-increment brojača (za H2)
-ALTER TABLE roles ALTER COLUMN id RESTART WITH 1;
-ALTER TABLE users ALTER COLUMN id RESTART WITH 1;
+-- Resetovanje auto-increment brojača
+ALTER TABLE roles AUTO_INCREMENT = 1;
+ALTER TABLE users AUTO_INCREMENT = 1;
 
 -- Insertovanje 5 rolova
 INSERT INTO roles (id, role) VALUES (1, 'ROLE_ADMIN');
@@ -40,5 +42,5 @@ INSERT INTO user_roles (user_id, role_id) VALUES (1, 4);  -- admin kao HOST
 INSERT INTO user_roles (user_id, role_id) VALUES (1, 5);  -- admin kao SUPPORT
 
 -- Resetovanje sekvenci na sledecu slobodnu vrednost
-ALTER TABLE roles ALTER COLUMN id RESTART WITH 6;
-ALTER TABLE users ALTER COLUMN id RESTART WITH 4;
+ALTER TABLE roles AUTO_INCREMENT = 6;
+ALTER TABLE users AUTO_INCREMENT = 4;

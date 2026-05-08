@@ -32,7 +32,7 @@ INSERT INTO maintenance_log (id, unit_id, task_description, worker_name, complet
                                                                                                                  (3, 3, 'Generalno čišćenje', 'Petar Petrović', '2026-03-23T15:30:00', 'Sve očišćeno, zadovoljan stanar', 5);
 
 -- Reset ID sequences
-ALTER TABLE worker ALTER COLUMN id RESTART WITH 6;
-ALTER TABLE maintenance_task ALTER COLUMN id RESTART WITH 7;
-ALTER TABLE work_order ALTER COLUMN id RESTART WITH 8;
-ALTER TABLE maintenance_log ALTER COLUMN id RESTART WITH 4;
+ALTER TABLE worker AUTO_INCREMENT = 6;
+ALTER TABLE maintenance_task AUTO_INCREMENT = 7;
+ALTER TABLE work_order AUTO_INCREMENT = 8;
+ALTER TABLE maintenance_log AUTO_INCREMENT = 4;

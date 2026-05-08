@@ -1,17 +1,19 @@
--- Brisanje postojećih podataka (redosled je bitan zbog stranih ključeva)
+-- Brisanje postojećih podataka
+SET FOREIGN_KEY_CHECKS=0;
 DELETE FROM availability_calendar;
 DELETE FROM price_tier;
 DELETE FROM unit_facilities;
 DELETE FROM facility;
 DELETE FROM unit;
 DELETE FROM address;
+SET FOREIGN_KEY_CHECKS=1;
 
 -- Resetovanje auto-increment brojača
-ALTER TABLE address ALTER COLUMN id RESTART WITH 1;
-ALTER TABLE unit ALTER COLUMN id RESTART WITH 1;
-ALTER TABLE facility ALTER COLUMN id RESTART WITH 1;
-ALTER TABLE price_tier ALTER COLUMN id RESTART WITH 1;
-ALTER TABLE availability_calendar ALTER COLUMN id RESTART WITH 1;
+ALTER TABLE address AUTO_INCREMENT = 1;
+ALTER TABLE unit AUTO_INCREMENT = 1;
+ALTER TABLE facility AUTO_INCREMENT = 1;
+ALTER TABLE price_tier AUTO_INCREMENT = 1;
+ALTER TABLE availability_calendar AUTO_INCREMENT = 1;
 
 -- 1. Ubaci adrese
 INSERT INTO address (city, zip_code, street_address) VALUES
