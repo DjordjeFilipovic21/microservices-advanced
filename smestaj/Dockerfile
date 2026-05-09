@@ -7,8 +7,10 @@ COPY src ./src
 RUN mvn clean package -DskipTests -B
 
 # Stage 2: Run
-FROM eclipse-temurin:22-jre
+FROM eclipse-temurin:22-jre-alpine
 WORKDIR /app
-COPY --from=build /app/target/smestaj-1.0.0.jar app.jar
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+COPY --from=build --chown=appuser:appgroup /app/target/smestaj-1.0.0.jar app.jar
+USER appuser
 EXPOSE 8081
 ENTRYPOINT ["java", "-jar", "app.jar"]
