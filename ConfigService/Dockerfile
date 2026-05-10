@@ -1,31 +1,16 @@
-# Stage 1: Build faza (Koristimo Maven i JDK)
-FROM maven:3.9.9-eclipse-temurin-21 AS build
+# Stage 1: Build
+FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /app
-
-# Kopiramo pom.xml i source kod
 COPY pom.xml .
-
 RUN mvn dependency:go-offline -B
-
-# Kopiramo source kod
 COPY src ./src
+RUN mvn clean package -DskipTests -B
 
-# Pakujemo aplikaciju
-# Sada će Maven koristiti već skinute biblioteke iz prethodnog layera
-RUN mvn clean package -DskipTests
-
-# Stage 2: Runtime faza (Minimalni JRE)
-FROM container-registry.oracle.com/java/openjdk:24-oraclelinux9
+# Stage 2: Run
+FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
-
-# Kopiramo samo gotov .jar iz prve faze
-COPY --from=build /app/target/*.jar app.jar
-
-# Eksternalizacija porta (Faktor III - Config)
-ENV SERVER_PORT=8888
-
-# Dokumentujemo port (Swagger će obično biti ovde)
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup
+COPY --from=build --chown=appuser:appgroup /app/target/ConfigService-0.0.1-SNAPSHOT.jar app.jar
+USER appuser
 EXPOSE 8888
-
-# Komanda za pokretanje
 ENTRYPOINT ["java", "-jar", "app.jar"]

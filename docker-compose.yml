@@ -1,0 +1,129 @@
+services:
+  mysql:
+    image: mysql:8
+    container_name: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  configservice:
+    build:
+      context: ./ConfigService
+    image: configservice:local
+    container_name: configservice
+    ports:
+      - "8888:8888"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8888/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+
+  smestaj:
+    build:
+      context: ./smestaj
+    image: smestaj:local
+    container_name: smestaj
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_CONFIG_IMPORT: "optional:configserver:http://configservice:8888"
+      DB_HOST: mysql
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    depends_on:
+      configservice:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 60s
+
+  odrzavanje:
+    build:
+      context: ./odrzavanje
+    image: odrzavanje:local
+    container_name: odrzavanje
+    ports:
+      - "8082:8082"
+    environment:
+      SPRING_CONFIG_IMPORT: "optional:configserver:http://configservice:8888"
+      DB_HOST: mysql
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    depends_on:
+      configservice:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8082/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 60s
+
+  authservice:
+    build:
+      context: ./AuthService
+    image: authservice:local
+    container_name: authservice
+    ports:
+      - "8085:8085"
+    environment:
+      SPRING_CONFIG_IMPORT: "optional:configserver:http://configservice:8888"
+      DB_HOST: mysql
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    depends_on:
+      configservice:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8085/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 60s
+
+  gateway:
+    build:
+      context: ./gatewayService
+    image: gateway:local
+    container_name: gateway
+    ports:
+      - "8083:8083"
+    environment:
+      SPRING_CONFIG_IMPORT: "optional:configserver:http://configservice:8888"
+      AUTH_SERVICE_URL: "http://authservice:8085"
+    depends_on:
+      configservice:
+        condition: service_healthy
+      smestaj:
+        condition: service_healthy
+      odrzavanje:
+        condition: service_healthy
+      authservice:
+        condition: service_healthy
+    restart: on-failure
+
+volumes:
+  mysql_data:
