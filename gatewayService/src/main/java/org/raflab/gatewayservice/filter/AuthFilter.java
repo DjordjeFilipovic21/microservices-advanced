@@ -34,6 +34,9 @@ public class AuthFilter implements GlobalFilter, Ordered {
         if(path.startsWith("/api/auth")){
             return chain.filter(exchange);
         }
+        if (path.contains("/v3/api-docs") || path.contains("/swagger-ui") || path.contains("/auth")) {
+            return chain.filter(exchange);
+        }
         String apiKey = exchange.getRequest().getHeaders().getFirst("X-API-KEY");
         // ako nema api kljuc unauthorized - 403
         if(apiKey == null || apiKey.isBlank()){

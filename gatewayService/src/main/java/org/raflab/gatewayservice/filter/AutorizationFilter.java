@@ -37,6 +37,9 @@ public class AutorizationFilter implements GlobalFilter, Ordered {
         if(path.startsWith("/api/auth")){
             return chain.filter(exchange);
         }
+        if (path.contains("/v3/api-docs") || path.contains("/swagger-ui") || path.contains("/auth")) {
+            return chain.filter(exchange);
+        }
         String method = String.valueOf(exchange.getRequest().getMethod());
         String username = exchange.getRequest().getHeaders().getFirst("X-Username");
         String rolesHeader = exchange.getRequest().getHeaders().getFirst("X-User-Roles");
