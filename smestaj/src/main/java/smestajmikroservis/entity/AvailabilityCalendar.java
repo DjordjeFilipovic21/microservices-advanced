@@ -13,8 +13,11 @@ public class AvailabilityCalendar { //todo ### OVO PRATI KADA JE JEDINICA ZAUZET
     private Long id;
     private LocalDate startDate;
     private LocalDate endDate;
-    private String reason;
+    private String reason;  
 
     @ManyToOne
     private Unit unit;
+
+    // null za regularne rezervacije, popunjeno za blokade od odrzavanja
+    private Long workOrderId;
 }

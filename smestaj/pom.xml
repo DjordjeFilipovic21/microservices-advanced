@@ -139,6 +139,18 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-config</artifactId>
         </dependency>
+        <!-- RABBITMQ / AMQP - za Event-Driven Architecture -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+
+        <!-- SHARED EVENTS - zajednicki event DTO-ovi -->
+        <dependency>
+            <groupId>org.raflab</groupId>
+            <artifactId>shared-events</artifactId>
+            <version>1.0.0</version>
+        </dependency>
         <!-- ========== KRAJ DODATIH DEPENDENCY-JA ========== -->
     </dependencies>
 

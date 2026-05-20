@@ -3,13 +3,17 @@ package smestajmikroservis.services;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
 import jakarta.persistence.EntityNotFoundException;
+import org.raflab.sharedevents.UnitDeletedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.AmqpException;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import smestajmikroservis.client.OdrzavanjeClient;
+import smestajmikroservis.config.RabbitMQConfig;
 import smestajmikroservis.dtos.CityStatisticsDto;
 import smestajmikroservis.dtos.UnitDto;
 import smestajmikroservis.dtos.UnitWithWorkOrdersDto;
@@ -26,6 +30,7 @@ import smestajmikroservis.repository.PriceTierRepository;
 import smestajmikroservis.repository.UnitRepository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,6 +54,8 @@ public class UnitService {
     private OdrzavanjeClient odrzavanjeClient;
     @Autowired
     private MapperFactory mapperFactory;
+    @Autowired
+    private RabbitTemplate rabbitTemplate;
 
     @Transactional
     public UnitDto add(UnitDto unit) {
@@ -105,12 +112,21 @@ public class UnitService {
 
     @Transactional
     public void delete(Long id) {
-        if (!unitRepository.existsById(id)) {
-            throw new EntityNotFoundException("Jedinica nije pronađena sa id: " + id);
-        }
+        Unit unit = unitRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Jedinica nije pronađena sa id: " + id));
+        String unitName = unit.getName();
+
         availabilityCalendarRepository.deleteByUnitId(id);
         priceTierRepository.deleteByUnitId(id);
         unitRepository.deleteById(id);
+
+        try {
+            rabbitTemplate.convertAndSend(RabbitMQConfig.SMESTAJ_EXCHANGE, "unit.deleted",
+                    new UnitDeletedEvent(id, unitName, LocalDateTime.now()));
+            log.info("[RabbitMQ] Objavljen dogadjaj unit.deleted za jedinicu id={}", id);
+        } catch (AmqpException e) {
+            log.warn("[RabbitMQ] Nije moguce objaviti dogadjaj unit.deleted za id={}: {}", id, e.getMessage());
+        }
     }
 
     public Double calculatePrice(Long unitId, LocalDate startDate, LocalDate endDate) {

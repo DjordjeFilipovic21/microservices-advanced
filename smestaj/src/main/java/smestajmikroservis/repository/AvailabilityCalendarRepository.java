@@ -30,6 +30,8 @@ public interface AvailabilityCalendarRepository extends JpaRepository<Availabili
 
     void deleteByUnitId(Long unitId);
 
+    List<AvailabilityCalendar> findByWorkOrderId(Long workOrderId);
+
     // Opcija 1: Osnovni query
     @Query("SELECT a FROM AvailabilityCalendar a WHERE " +
             "a.unit.name = :unitName AND " +

@@ -1,4 +1,21 @@
 services:
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - micro-network
+
   db-mysql:
     image: mysql:8.0
     container_name: mysql-db
@@ -33,7 +50,8 @@ services:
 
   smestaj:
     build:
-      context: ./smestaj
+      context: .
+      dockerfile: smestaj/Dockerfile
     image: smestaj:local
     container_name: smestaj
     environment:
@@ -46,10 +64,16 @@ services:
       SPRING_JPA_SHOW_SQL: "true"
       SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION: "true"
       SPRING_SQL_INIT_MODE: always
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
     depends_on:
       configservice:
         condition: service_healthy
       db-mysql:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     restart: on-failure
     networks:
@@ -57,7 +81,8 @@ services:
 
   odrzavanje:
     build:
-      context: ./odrzavanje
+      context: .
+      dockerfile: odrzavanje/Dockerfile
     image: odrzavanje:local
     container_name: odrzavanje
     environment:
@@ -71,10 +96,16 @@ services:
       SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL: "true"
       SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION: "true"
       SPRING_SQL_INIT_MODE: always
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
     depends_on:
       configservice:
         condition: service_healthy
       db-mysql:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     restart: on-failure
     networks:
