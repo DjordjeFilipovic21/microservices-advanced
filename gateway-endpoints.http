@@ -94,9 +94,6 @@ Content-Type: application/json
 }
 
 
-# ─────────────────────────────────────────────
-# SMESTAJ - PRICE TIERS
-# ─────────────────────────────────────────────
 
 ### Add Price Tier
 POST {{base}}/api/priceTiers/add
@@ -111,9 +108,6 @@ Content-Type: application/json
 }
 
 
-# ─────────────────────────────────────────────
-# ODRZAVANJE - WORK ORDERS
-# ─────────────────────────────────────────────
 
 ### Create Work Order
 POST {{base}}/api/workOrder/save
