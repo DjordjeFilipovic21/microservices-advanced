@@ -18,10 +18,10 @@ public class RabbitMQConfig {
     public static final String SMESTAJ_EXCHANGE = "smestaj.exchange";
     public static final String DLX_EXCHANGE = "dlx.exchange";
 
-    // Queues odrzavanje consumes
+    //prima odrzavanje
     public static final String ODRZAVANJE_UNIT_DELETED_QUEUE = "odrzavanje.unit-deleted.queue";
 
-    // Queues smestaj consumes (declared here since odrzavanje publishes the events)
+    // prima smestaj
     public static final String SMESTAJ_WORKORDER_CREATED_QUEUE = "smestaj.workorder-created.queue";
     public static final String SMESTAJ_WORKORDER_COMPLETED_QUEUE = "smestaj.workorder-completed.queue";
 
@@ -88,7 +88,6 @@ public class RabbitMQConfig {
         return QueueBuilder.durable(SMESTAJ_WORKORDER_COMPLETED_DLQ).build();
     }
 
-    // --- Bindings ---
 
     @Bean
     public Binding unitDeletedBinding() {

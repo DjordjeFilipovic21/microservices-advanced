@@ -24,8 +24,7 @@ public class OdrzavanjeEventConsumer {
     private AvailabilityCalendarService availabilityCalendarService;
 
     @RabbitListener(queues = RabbitMQConfig.SMESTAJ_WORKORDER_CREATED_QUEUE)
-    public void onWorkOrderCreated(WorkOrderCreatedEvent event, Channel channel,
-                                   @Header(AmqpHeaders.DELIVERY_TAG) long tag) throws IOException {
+    public void onWorkOrderCreated(WorkOrderCreatedEvent event, Channel channel, @Header(AmqpHeaders.DELIVERY_TAG) long tag) throws IOException {
         log.info("[RabbitMQ] Primljen dogadjaj workorder.created za nalog id={}, jedinica id={}",
                 event.getWorkOrderId(), event.getUnitId());
         try {
@@ -39,8 +38,7 @@ public class OdrzavanjeEventConsumer {
     }
 
     @RabbitListener(queues = RabbitMQConfig.SMESTAJ_WORKORDER_COMPLETED_QUEUE)
-    public void onWorkOrderCompleted(WorkOrderStatusChangedEvent event, Channel channel,
-                                     @Header(AmqpHeaders.DELIVERY_TAG) long tag) throws IOException {
+    public void onWorkOrderCompleted(WorkOrderStatusChangedEvent event, Channel channel, @Header(AmqpHeaders.DELIVERY_TAG) long tag) throws IOException {
         log.info("[RabbitMQ] Primljen dogadjaj workorder.completed za nalog id={}, jedinica id={}",
                 event.getWorkOrderId(), event.getUnitId());
         try {
