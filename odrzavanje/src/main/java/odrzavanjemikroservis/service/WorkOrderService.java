@@ -5,6 +5,7 @@ import io.github.resilience4j.retry.annotation.Retry;
 import jakarta.annotation.PostConstruct;
 import jakarta.persistence.EntityNotFoundException;
 import odrzavanjemikroservis.client.SmestajClient;
+import odrzavanjemikroservis.config.RabbitMQConfig;
 import odrzavanjemikroservis.dtos.MaintenanceStatisticsDto;
 import odrzavanjemikroservis.dtos.UnitDto;
 import odrzavanjemikroservis.dtos.WorkOrderDto;
@@ -20,8 +21,12 @@ import odrzavanjemikroservis.observer.WorkOrderEventPublisher;
 import odrzavanjemikroservis.repository.MaintenanceTaskRepository;
 import odrzavanjemikroservis.repository.WorkOrderRepository;
 import odrzavanjemikroservis.repository.WorkerRepository;
+import org.raflab.sharedevents.WorkOrderCreatedEvent;
+import org.raflab.sharedevents.WorkOrderStatusChangedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.amqp.AmqpException;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
@@ -56,6 +61,8 @@ public class WorkOrderService {
     private WorkOrderService self;
     @Autowired
     private WorkerService workerService;
+    @Autowired
+    private RabbitTemplate rabbitTemplate;
 
     @PostConstruct
     public void init() {
@@ -138,6 +145,23 @@ public class WorkOrderService {
         workerService.checkWorkerAvailability(worker.getId(), workOrderDto.getScheduledFor());
 
         WorkOrder order = workOrderRepository.save(workOrderMapper.toEntityWithDependencies(workOrderDto, task, worker));
+
+        try {
+            rabbitTemplate.convertAndSend(RabbitMQConfig.ODRZAVANJE_EXCHANGE, "workorder.created",
+                    new WorkOrderCreatedEvent(
+                            order.getId(),
+                            order.getUnitId(),
+                            worker != null ? worker.getId() : null,
+                            task != null ? task.getId() : null,
+                            order.getScheduledFor(),
+                            task != null ? task.getTaskName() : null,
+                            task != null ? task.getEstimatedDurationHours() : 1
+                    ));
+            log.info("[RabbitMQ] Objavljen dogadjaj workorder.created za nalog id={}", order.getId());
+        } catch (AmqpException e) {
+            log.warn("[RabbitMQ] Nije moguce objaviti dogadjaj workorder.created: {}", e.getMessage());
+        }
+
         return workOrderMapper.toDto(order);
     }
 
@@ -160,8 +184,9 @@ public class WorkOrderService {
     public void updateStatus(Long orderId, String notes) {
         WorkOrder workOrder = workOrderRepository.findById(orderId)
                 .orElseThrow(() -> new EntityNotFoundException("Radni nalog sa id " + orderId + " nije pronađen."));
-        WorkOrderStatus currstatus = workOrder.getStatus();
-        switch (currstatus) {
+        WorkOrderStatus currStatus = workOrder.getStatus();
+
+        switch (currStatus) {
             case PENDING:
                 workOrder.setStatus(WorkOrderStatus.IN_PROGRESS);
                 workOrderRepository.save(workOrder);
@@ -170,12 +195,37 @@ public class WorkOrderService {
                 workOrder.setStatus(WorkOrderStatus.COMPLETED);
                 workOrderRepository.save(workOrder);
                 workOrderEventPublisher.notify(workOrder, notes);
+                try {
+                    rabbitTemplate.convertAndSend(RabbitMQConfig.ODRZAVANJE_EXCHANGE, "workorder.completed",
+                            new WorkOrderStatusChangedEvent(
+                                    workOrder.getId(),
+                                    workOrder.getUnitId(),
+                                    currStatus.name(),
+                                    WorkOrderStatus.COMPLETED.name(),
+                                    notes
+                            ));
+
+                    log.info("[RabbitMQ] Objavljen dogadjaj workorder.completed za nalog id={}", workOrder.getId());
+                } catch (AmqpException e) {
+                    log.warn("[RabbitMQ] Nije moguce objaviti dogadjaj workorder.completed: {}", e.getMessage());
+                }
                 break;
             case COMPLETED:
                 throw new IllegalStateException("Radni nalog je već završen.");
             default:
                 workOrder.setStatus(WorkOrderStatus.PENDING);
                 workOrderRepository.save(workOrder);
+        }
+    }
+
+    public void cancelAllForUnit(Long unitId) {
+        List<WorkOrder> orders = workOrderRepository.findByUnitId(unitId);
+        for (WorkOrder order : orders) {
+            if (order.getStatus() != WorkOrderStatus.COMPLETED && order.getStatus() != WorkOrderStatus.CANCELLED) {
+                order.setStatus(WorkOrderStatus.CANCELLED);
+                workOrderRepository.save(order);
+                log.info("[Smestaj] Otkazan radni nalog id={} zbog brisanja jedinice id={}", order.getId(), unitId);
+            }
         }
     }
 
