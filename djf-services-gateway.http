@@ -1,0 +1,62 @@
+### DJF services through Gateway
+@base = http://localhost:8083
+@adminApiKey = RAF-ADMIN-1744320000-abc123def456-admin
+
+### Validate admin key
+GET {{base}}/api/auth/validate
+X-API-KEY: {{adminApiKey}}
+
+### Smestaj sanity check
+GET {{base}}/api/units/all
+X-API-KEY: {{adminApiKey}}
+
+### Booking - system status
+GET {{base}}/api/system/status
+X-API-KEY: {{adminApiKey}}
+
+### Booking - list guests
+GET {{base}}/api/guests
+X-API-KEY: {{adminApiKey}}
+
+### Booking - create guest
+POST {{base}}/api/guests
+X-API-KEY: {{adminApiKey}}
+Content-Type: application/json
+
+{
+  "firstName": "Ana",
+  "lastName": "Markovic",
+  "email": "ana.markovic@raf.rs"
+}
+
+### Booking - list cancellation policies
+GET {{base}}/api/cancellation-policies
+X-API-KEY: {{adminApiKey}}
+
+### Finance - list tax rates
+GET {{base}}/api/tax-rates
+X-API-KEY: {{adminApiKey}}
+
+### Finance - create tax rate
+POST {{base}}/api/tax-rates
+X-API-KEY: {{adminApiKey}}
+Content-Type: application/json
+
+{
+  "taxName": "VAT",
+  "percentage": 20.00
+}
+
+### Finance - list payment methods
+GET {{base}}/api/payment-methods
+X-API-KEY: {{adminApiKey}}
+
+### Finance - create payment method
+POST {{base}}/api/payment-methods
+X-API-KEY: {{adminApiKey}}
+Content-Type: application/json
+
+{
+  "methodName": "Credit Card",
+  "active": true
+}
