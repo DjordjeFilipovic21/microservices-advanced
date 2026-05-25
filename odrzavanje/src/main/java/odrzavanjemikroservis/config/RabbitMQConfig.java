@@ -15,20 +15,9 @@ import org.springframework.context.annotation.Configuration;
 public class RabbitMQConfig {
 
     public static final String ODRZAVANJE_EXCHANGE = "odrzavanje.exchange";
-    public static final String SMESTAJ_EXCHANGE = "smestaj.exchange";
     public static final String DLX_EXCHANGE = "dlx.exchange";
-
-    //prima odrzavanje
     public static final String ODRZAVANJE_UNIT_DELETED_QUEUE = "odrzavanje.unit-deleted.queue";
-
-    // prima smestaj
-    public static final String SMESTAJ_WORKORDER_CREATED_QUEUE = "smestaj.workorder-created.queue";
-    public static final String SMESTAJ_WORKORDER_COMPLETED_QUEUE = "smestaj.workorder-completed.queue";
-
-    // Dead Letter Queues
     public static final String ODRZAVANJE_UNIT_DELETED_DLQ = "odrzavanje.unit-deleted.dlq";
-    public static final String SMESTAJ_WORKORDER_CREATED_DLQ = "smestaj.workorder-created.dlq";
-    public static final String SMESTAJ_WORKORDER_COMPLETED_DLQ = "smestaj.workorder-completed.dlq";
 
     @Bean
     public TopicExchange odrzavanjeExchange() {
@@ -36,16 +25,13 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public TopicExchange smestajExchange() {
-        return new TopicExchange(SMESTAJ_EXCHANGE, true, false);
-    }
-
-    @Bean
     public DirectExchange dlxExchange() {
         return new DirectExchange(DLX_EXCHANGE, true, false);
     }
 
-    // --- Queues odrzavanje consumes (from smestaj.exchange) ---
+    private TopicExchange smestajExchange() {
+        return new TopicExchange("smestaj.exchange", true, false);
+    }
 
     @Bean
     public Queue unitDeletedQueue() {
@@ -60,66 +46,15 @@ public class RabbitMQConfig {
         return QueueBuilder.durable(ODRZAVANJE_UNIT_DELETED_DLQ).build();
     }
 
-    // --- Queues smestaj consumes (from odrzavanje.exchange) ---
-
-    @Bean
-    public Queue workorderCreatedQueue() {
-        return QueueBuilder.durable(SMESTAJ_WORKORDER_CREATED_QUEUE)
-                .withArgument("x-dead-letter-exchange", DLX_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", SMESTAJ_WORKORDER_CREATED_DLQ)
-                .build();
-    }
-
-    @Bean
-    public Queue workorderCompletedQueue() {
-        return QueueBuilder.durable(SMESTAJ_WORKORDER_COMPLETED_QUEUE)
-                .withArgument("x-dead-letter-exchange", DLX_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", SMESTAJ_WORKORDER_COMPLETED_DLQ)
-                .build();
-    }
-
-    @Bean
-    public Queue workorderCreatedDlq() {
-        return QueueBuilder.durable(SMESTAJ_WORKORDER_CREATED_DLQ).build();
-    }
-
-    @Bean
-    public Queue workorderCompletedDlq() {
-        return QueueBuilder.durable(SMESTAJ_WORKORDER_COMPLETED_DLQ).build();
-    }
-
-
     @Bean
     public Binding unitDeletedBinding() {
         return BindingBuilder.bind(unitDeletedQueue()).to(smestajExchange()).with("unit.deleted");
     }
 
     @Bean
-    public Binding workorderCreatedBinding() {
-        return BindingBuilder.bind(workorderCreatedQueue()).to(odrzavanjeExchange()).with("workorder.created");
-    }
-
-    @Bean
-    public Binding workorderCompletedBinding() {
-        return BindingBuilder.bind(workorderCompletedQueue()).to(odrzavanjeExchange()).with("workorder.completed");
-    }
-
-    @Bean
     public Binding unitDeletedDlqBinding() {
         return BindingBuilder.bind(unitDeletedDlq()).to(dlxExchange()).with(ODRZAVANJE_UNIT_DELETED_DLQ);
     }
-
-    @Bean
-    public Binding workorderCreatedDlqBinding() {
-        return BindingBuilder.bind(workorderCreatedDlq()).to(dlxExchange()).with(SMESTAJ_WORKORDER_CREATED_DLQ);
-    }
-
-    @Bean
-    public Binding workorderCompletedDlqBinding() {
-        return BindingBuilder.bind(workorderCompletedDlq()).to(dlxExchange()).with(SMESTAJ_WORKORDER_COMPLETED_DLQ);
-    }
-
-    // --- Message converter and template ---
 
     @Bean
     public Jackson2JsonMessageConverter messageConverter() {
@@ -130,17 +65,15 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory,
-                                         Jackson2JsonMessageConverter messageConverter) {
+    public RabbitTemplate rabbitTemplate(ConnectionFactory connectionFactory, Jackson2JsonMessageConverter messageConverter) {
         RabbitTemplate template = new RabbitTemplate(connectionFactory);
         template.setMessageConverter(messageConverter);
         return template;
     }
 
     @Bean
-    public SimpleRabbitListenerContainerFactory rabbitListenerContainerFactory(
-            ConnectionFactory connectionFactory,
-            Jackson2JsonMessageConverter messageConverter) {
+    public SimpleRabbitListenerContainerFactory rabbitListenerContainerFactory(ConnectionFactory connectionFactory,
+                                                                               Jackson2JsonMessageConverter messageConverter) {
         SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
         factory.setConnectionFactory(connectionFactory);
         factory.setMessageConverter(messageConverter);
