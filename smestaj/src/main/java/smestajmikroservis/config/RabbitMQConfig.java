@@ -23,12 +23,10 @@ public class RabbitMQConfig {
     public static final String SMESTAJ_WORKORDER_CREATED_QUEUE = "smestaj.workorder-created.queue";
     public static final String SMESTAJ_WORKORDER_COMPLETED_QUEUE = "smestaj.workorder-completed.queue";
     public static final String SMESTAJ_TIMESLOT_UPDATED_QUEUE = "smestaj.timeslot.updated.queue";
-    public static final String ODRZAVANJE_UNIT_DELETED_QUEUE = "odrzavanje.unit-deleted.queue";
 
     public static final String SMESTAJ_WORKORDER_CREATED_DLQ = "smestaj.workorder-created.dlq";
     public static final String SMESTAJ_WORKORDER_COMPLETED_DLQ = "smestaj.workorder-completed.dlq";
     public static final String SMESTAJ_TIMESLOT_UPDATED_DLQ = "smestaj.timeslot-updated.dlq";
-    public static final String ODRZAVANJE_UNIT_DELETED_DLQ = "odrzavanje.unit-deleted.dlq";
 
     public static final String TIMESLOT_UPDATED_ROUTING_KEY = "timeslot.updated";
     public static final String TIMESLOT_FEEDBACK_ROUTING_KEY = "timeslot.feedback";
@@ -56,10 +54,6 @@ public class RabbitMQConfig {
     @Bean
     public DirectExchange dlxExchange() {
         return new DirectExchange(DLX_EXCHANGE, true, false);
-    }
-
-    private TopicExchange odrzavanjeExchange() {
-        return new TopicExchange("odrzavanje.exchange", true, false);
     }
 
     @Bean
@@ -101,30 +95,6 @@ public class RabbitMQConfig {
         return QueueBuilder.durable(SMESTAJ_TIMESLOT_UPDATED_DLQ).build();
     }
 
-
-    @Bean
-    public Queue unitDeletedQueue() {
-        return QueueBuilder.durable(ODRZAVANJE_UNIT_DELETED_QUEUE)
-                .withArgument("x-dead-letter-exchange", DLX_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", ODRZAVANJE_UNIT_DELETED_DLQ)
-                .build();
-    }
-
-    @Bean
-    public Queue unitDeletedDlq() {
-        return QueueBuilder.durable(ODRZAVANJE_UNIT_DELETED_DLQ).build();
-    }
-
-    @Bean
-    public Binding unitDeletedBinding() {
-        return BindingBuilder.bind(unitDeletedQueue()).to(smestajExchange()).with("unit.deleted");
-    }
-
-    @Bean
-    public Binding unitDeletedDlqBinding() {
-        return BindingBuilder.bind(unitDeletedDlq()).to(dlxExchange()).with(ODRZAVANJE_UNIT_DELETED_DLQ);
-    }
-
     @Bean
     public Binding workorderCreatedBinding() {
         return BindingBuilder.bind(workorderCreatedQueue()).to(odrzavanjeExchange()).with("workorder.created");
@@ -154,7 +124,6 @@ public class RabbitMQConfig {
     public Binding timeSlotUpdatedDlqBinding() {
         return BindingBuilder.bind(timeSlotUpdatedDlq()).to(dlxExchange()).with(SMESTAJ_TIMESLOT_UPDATED_DLQ);
     }
-
 
     @Bean
     public Jackson2JsonMessageConverter messageConverter() {
