@@ -16,16 +16,23 @@ public class RabbitMQConfig {
 
     public static final String SMESTAJ_EXCHANGE = "smestaj.exchange";
     public static final String ODRZAVANJE_EXCHANGE = "odrzavanje.exchange";
+    public static final String AVANTURE_EXCHANGE = "avanture.exchange";
+    public static final String TIMESLOT_FEEDBACK_EXCHANGE = "timeslot.feedback.exchange";
     public static final String DLX_EXCHANGE = "dlx.exchange";
 
 
     public static final String SMESTAJ_WORKORDER_CREATED_QUEUE = "smestaj.workorder-created.queue";
     public static final String SMESTAJ_WORKORDER_COMPLETED_QUEUE = "smestaj.workorder-completed.queue";
+    public static final String SMESTAJ_TIMESLOT_UPDATED_QUEUE = "smestaj.timeslot.updated.queue";
     public static final String ODRZAVANJE_UNIT_DELETED_QUEUE = "odrzavanje.unit-deleted.queue";
 
     public static final String SMESTAJ_WORKORDER_CREATED_DLQ = "smestaj.workorder-created.dlq";
     public static final String SMESTAJ_WORKORDER_COMPLETED_DLQ = "smestaj.workorder-completed.dlq";
+    public static final String SMESTAJ_TIMESLOT_UPDATED_DLQ = "smestaj.timeslot-updated.dlq";
     public static final String ODRZAVANJE_UNIT_DELETED_DLQ = "odrzavanje.unit-deleted.dlq";
+
+    public static final String TIMESLOT_UPDATED_ROUTING_KEY = "timeslot.updated";
+    public static final String TIMESLOT_FEEDBACK_ROUTING_KEY = "timeslot.feedback";
 
     @Bean
     public TopicExchange smestajExchange() {
@@ -35,6 +42,16 @@ public class RabbitMQConfig {
     @Bean
     public TopicExchange odrzavanjeExchange() {
         return new TopicExchange(ODRZAVANJE_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public TopicExchange avantureExchange() {
+        return new TopicExchange(AVANTURE_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public TopicExchange timeSlotFeedbackExchange() {
+        return new TopicExchange(TIMESLOT_FEEDBACK_EXCHANGE, true, false);
     }
 
     @Bean
@@ -60,6 +77,14 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Queue timeSlotUpdatedQueue() {
+        return QueueBuilder.durable(SMESTAJ_TIMESLOT_UPDATED_QUEUE)
+                .withArgument("x-dead-letter-exchange", DLX_EXCHANGE)
+                .withArgument("x-dead-letter-routing-key", SMESTAJ_TIMESLOT_UPDATED_DLQ)
+                .build();
+    }
+
+    @Bean
     public Queue workorderCreatedDlq() {
         return QueueBuilder.durable(SMESTAJ_WORKORDER_CREATED_DLQ).build();
     }
@@ -67,6 +92,11 @@ public class RabbitMQConfig {
     @Bean
     public Queue workorderCompletedDlq() {
         return QueueBuilder.durable(SMESTAJ_WORKORDER_COMPLETED_DLQ).build();
+    }
+
+    @Bean
+    public Queue timeSlotUpdatedDlq() {
+        return QueueBuilder.durable(SMESTAJ_TIMESLOT_UPDATED_DLQ).build();
     }
 
 
@@ -104,6 +134,11 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Binding timeSlotUpdatedBinding() {
+        return BindingBuilder.bind(timeSlotUpdatedQueue()).to(avantureExchange()).with(TIMESLOT_UPDATED_ROUTING_KEY);
+    }
+
+    @Bean
     public Binding workorderCreatedDlqBinding() {
         return BindingBuilder.bind(workorderCreatedDlq()).to(dlxExchange()).with(SMESTAJ_WORKORDER_CREATED_DLQ);
     }
@@ -111,6 +146,11 @@ public class RabbitMQConfig {
     @Bean
     public Binding workorderCompletedDlqBinding() {
         return BindingBuilder.bind(workorderCompletedDlq()).to(dlxExchange()).with(SMESTAJ_WORKORDER_COMPLETED_DLQ);
+    }
+
+    @Bean
+    public Binding timeSlotUpdatedDlqBinding() {
+        return BindingBuilder.bind(timeSlotUpdatedDlq()).to(dlxExchange()).with(SMESTAJ_TIMESLOT_UPDATED_DLQ);
     }
 
 

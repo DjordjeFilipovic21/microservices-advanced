@@ -5,10 +5,12 @@ import org.raflab.vodiciservice.converter.GuideConverter;
 import org.raflab.vodiciservice.dto.request.CertificationsRequest;
 import org.raflab.vodiciservice.dto.request.GuideRequest;
 import org.raflab.vodiciservice.dto.response.GuideResponse;
+import org.raflab.sharedevents.AdventureReviewCreatedEvent;
 import org.raflab.vodiciservice.model.Guides;
 import org.raflab.vodiciservice.repositories.GuidesRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -43,6 +45,27 @@ public class GuideService {
 
     public void deleteById(Long id){
         guidesRepository.deleteById(id);
+    }
+
+    @Transactional
+    public boolean applyAdventureReview(AdventureReviewCreatedEvent event) {
+        if (event.getGuideId() == null || event.getRating() == null) {
+            return false;
+        }
+
+        Guides guide = guidesRepository.findById(event.getGuideId()).orElse(null);
+        if (guide == null) {
+            return false;
+        }
+
+        int currentCount = guide.getRatingCount() != null ? guide.getRatingCount() : 0;
+        double currentRating = guide.getRating() != null ? guide.getRating() : 0.0;
+        double newRating = ((currentRating * currentCount) + event.getRating()) / (currentCount + 1);
+
+        guide.setRating(newRating);
+        guide.setRatingCount(currentCount + 1);
+        guidesRepository.save(guide);
+        return true;
     }
 
     public Double getAverageRatingMethod(){

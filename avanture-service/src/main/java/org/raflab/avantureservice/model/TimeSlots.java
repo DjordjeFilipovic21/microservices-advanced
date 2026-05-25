@@ -17,6 +17,8 @@ public class TimeSlots {
     private LocalDate endTime;
     private Integer max_capacity;
     private Integer current_occupancy;
+    private String feedbackStatus;
+    private String feedbackMessage;
     @ManyToOne
     private Adventures adventures;
 }

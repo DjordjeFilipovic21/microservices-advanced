@@ -35,6 +35,8 @@ public class TimeSlotsConverter {
         timeSlotsResponse.setEndTime(timeSlots.getEndTime());
         timeSlotsResponse.setMax_capacity(timeSlots.getMax_capacity());
         timeSlotsResponse.setCurrent_occupancy(timeSlots.getCurrent_occupancy());
+        timeSlotsResponse.setFeedbackStatus(timeSlots.getFeedbackStatus());
+        timeSlotsResponse.setFeedbackMessage(timeSlots.getFeedbackMessage());
         timeSlotsResponse.setAdventuresResponse(AdventuresConverter.toAdventuresResponse(timeSlots.getAdventures()));
 
         return timeSlotsResponse;

@@ -1,10 +1,12 @@
 package smestajmikroservis.services;
 
 import org.raflab.sharedevents.WorkOrderCreatedEvent;
+import org.raflab.sharedevents.AdventureTimeSlotUpdatedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import smestajmikroservis.dtos.AvailabilityCalendarDto;
 import smestajmikroservis.entity.AvailabilityCalendar;
 import smestajmikroservis.entity.Unit;
@@ -39,6 +41,7 @@ public class AvailabilityCalendarService {
         availabilityCalendar.setReason(availabilityCalendarDto.getReason());
         availabilityCalendar.setStartDate(availabilityCalendarDto.getStartDate());
         availabilityCalendar.setEndDate(availabilityCalendarDto.getEndDate());
+        availabilityCalendar.setTimeSlotId(availabilityCalendarDto.getTimeSlotId());
 
         availabilityCalendarRepository.save(availabilityCalendar);
 
@@ -88,5 +91,36 @@ public class AvailabilityCalendarService {
             availabilityCalendarRepository.deleteAll(blocks);
             log.info("[Odrzavanje] Uklonjena blokada kalendara za radni nalog id={}", workOrderId);
         }
+    }
+
+    @Transactional
+    public void updateReservationFromTimeSlot(AdventureTimeSlotUpdatedEvent event) {
+        AvailabilityCalendar calendar = availabilityCalendarRepository.findByTimeSlotId(event.getTimeSlotId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Rezervacija za timeSlotId=" + event.getTimeSlotId() + " nije pronadjena"
+                ));
+
+        if (event.getNewStartDate() == null || event.getNewEndDate() == null) {
+            throw new IllegalArgumentException("Novi pocetak i kraj termina moraju biti poslati");
+        }
+        if (event.getNewEndDate().isBefore(event.getNewStartDate())) {
+            throw new IllegalArgumentException("Novi kraj termina ne sme biti pre pocetka");
+        }
+
+        List<AvailabilityCalendar> overlaps = availabilityCalendarRepository.findOverlappingForUnitExcludingCalendar(
+                calendar.getUnit().getId(),
+                calendar.getId(),
+                event.getNewStartDate(),
+                event.getNewEndDate()
+        );
+        if (!overlaps.isEmpty()) {
+            throw new IllegalArgumentException("Novi termin se preklapa sa postojecom rezervacijom");
+        }
+
+        calendar.setStartDate(event.getNewStartDate());
+        calendar.setEndDate(event.getNewEndDate());
+        calendar.setReason("Avantura termin #" + event.getTimeSlotId() + " - azuriran termin");
+        availabilityCalendarRepository.save(calendar);
+        log.info("[Avanture] Azuriran kalendar smestaja za timeSlotId={}", event.getTimeSlotId());
     }
 }
