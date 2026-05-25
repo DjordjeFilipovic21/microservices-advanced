@@ -15,17 +15,13 @@ import org.springframework.context.annotation.Configuration;
 public class RabbitMQConfig {
 
     public static final String SMESTAJ_EXCHANGE = "smestaj.exchange";
-    public static final String ODRZAVANJE_EXCHANGE = "odrzavanje.exchange";
     public static final String DLX_EXCHANGE = "dlx.exchange";
-
 
     public static final String SMESTAJ_WORKORDER_CREATED_QUEUE = "smestaj.workorder-created.queue";
     public static final String SMESTAJ_WORKORDER_COMPLETED_QUEUE = "smestaj.workorder-completed.queue";
-    public static final String ODRZAVANJE_UNIT_DELETED_QUEUE = "odrzavanje.unit-deleted.queue";
 
     public static final String SMESTAJ_WORKORDER_CREATED_DLQ = "smestaj.workorder-created.dlq";
     public static final String SMESTAJ_WORKORDER_COMPLETED_DLQ = "smestaj.workorder-completed.dlq";
-    public static final String ODRZAVANJE_UNIT_DELETED_DLQ = "odrzavanje.unit-deleted.dlq";
 
     @Bean
     public TopicExchange smestajExchange() {
@@ -33,15 +29,13 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public TopicExchange odrzavanjeExchange() {
-        return new TopicExchange(ODRZAVANJE_EXCHANGE, true, false);
-    }
-
-    @Bean
     public DirectExchange dlxExchange() {
         return new DirectExchange(DLX_EXCHANGE, true, false);
     }
 
+    private TopicExchange odrzavanjeExchange() {
+        return new TopicExchange("odrzavanje.exchange", true, false);
+    }
 
     @Bean
     public Queue workorderCreatedQueue() {
@@ -67,30 +61,6 @@ public class RabbitMQConfig {
     @Bean
     public Queue workorderCompletedDlq() {
         return QueueBuilder.durable(SMESTAJ_WORKORDER_COMPLETED_DLQ).build();
-    }
-
-
-    @Bean
-    public Queue unitDeletedQueue() {
-        return QueueBuilder.durable(ODRZAVANJE_UNIT_DELETED_QUEUE)
-                .withArgument("x-dead-letter-exchange", DLX_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", ODRZAVANJE_UNIT_DELETED_DLQ)
-                .build();
-    }
-
-    @Bean
-    public Queue unitDeletedDlq() {
-        return QueueBuilder.durable(ODRZAVANJE_UNIT_DELETED_DLQ).build();
-    }
-
-    @Bean
-    public Binding unitDeletedBinding() {
-        return BindingBuilder.bind(unitDeletedQueue()).to(smestajExchange()).with("unit.deleted");
-    }
-
-    @Bean
-    public Binding unitDeletedDlqBinding() {
-        return BindingBuilder.bind(unitDeletedDlq()).to(dlxExchange()).with(ODRZAVANJE_UNIT_DELETED_DLQ);
     }
 
     @Bean
