@@ -22,8 +22,6 @@ services:
     environment:
       MYSQL_DATABASE: ps_db
       MYSQL_ROOT_PASSWORD: root
-#    ports:
-#      - "3307:3306"
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
@@ -39,6 +37,10 @@ services:
       context: ./ConfigService
     image: configservice:local
     container_name: configservice
+    environment:
+      SPRING_CLOUD_CONFIG_SERVER_NATIVE_SEARCH_LOCATIONS: "file:/config"
+    volumes:
+      - ./ConfigService/src/main/resources/config:/config:ro
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://localhost:8888/actuator/health"]
       interval: 15s
@@ -182,6 +184,61 @@ services:
         condition: service_healthy
       db-mysql:
         condition: service_healthy
+    restart: on-failure
+    networks:
+      - micro-network
+
+  booking-service:
+    build:
+      context: ./booking-service
+    image: booking-service:local
+    container_name: booking-service
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:mysql://db-mysql:3306/bookingdb?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+      SPRING_DATASOURCE_DRIVERCLASSNAME: com.mysql.cj.jdbc.Driver
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: "true"
+      SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL: "true"
+      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION: "true"
+      SPRING_SQL_INIT_MODE: always
+      SPRING_SQL_INIT_SCHEMA_LOCATIONS: optional:classpath:/disabled-schema.sql
+      SPRING_SQL_INIT_DATA_LOCATIONS: classpath:data.sql
+    depends_on:
+      configservice:
+        condition: service_healthy
+      db-mysql:
+        condition: service_healthy
+    restart: on-failure
+    networks:
+      - micro-network
+
+  finance-service:
+    build:
+      context: ./finance-service
+    image: finance-service:local
+    container_name: finance-service
+    environment:
+      BOOKING_SERVICE_BASE_URL: "http://booking-service:8084"
+      SPRING_DATASOURCE_URL: "jdbc:mysql://db-mysql:3306/financedb?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+      SPRING_DATASOURCE_DRIVERCLASSNAME: com.mysql.cj.jdbc.Driver
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: "true"
+      SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL: "true"
+      SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION: "true"
+      SPRING_SQL_INIT_MODE: always
+      SPRING_SQL_INIT_SCHEMA_LOCATIONS: optional:classpath:/disabled-schema.sql
+      SPRING_SQL_INIT_DATA_LOCATIONS: classpath:data.sql
+    depends_on:
+      configservice:
+        condition: service_healthy
+      db-mysql:
+        condition: service_healthy
+      booking-service:
+        condition: service_started
     restart: on-failure
     networks:
       - micro-network
