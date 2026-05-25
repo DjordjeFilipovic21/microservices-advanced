@@ -13,4 +13,5 @@ public class AvailabilityCalendarDto {
     private String reason;
     private String unitName;
     private String unitType;
+    private Long timeSlotId;
 }

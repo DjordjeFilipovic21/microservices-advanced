@@ -20,4 +20,7 @@ public class AvailabilityCalendar { //todo ### OVO PRATI KADA JE JEDINICA ZAUZET
 
     // null za regularne rezervacije, popunjeno za blokade od odrzavanja
     private Long workOrderId;
+
+    // null za regularne rezervacije, popunjeno za blokade iz avanture-service termina
+    private Long timeSlotId;
 }

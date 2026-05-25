@@ -15,6 +15,7 @@ public class Guides {
     private String last_name;
     private String bio;
     private Double rating;
+    private Integer ratingCount;
     @ManyToMany
     private List<Languages> languages;
 }
