@@ -15,6 +15,7 @@ import org.springframework.context.annotation.Configuration;
 public class RabbitMQConfig {
 
     public static final String ODRZAVANJE_EXCHANGE = "odrzavanje.exchange";
+    public static final String SMESTAJ_EXCHANGE = "smestaj.exchange";
     public static final String DLX_EXCHANGE = "dlx.exchange";
     public static final String ODRZAVANJE_UNIT_DELETED_QUEUE = "odrzavanje.unit-deleted.queue";
     public static final String ODRZAVANJE_UNIT_DELETED_DLQ = "odrzavanje.unit-deleted.dlq";
@@ -30,7 +31,7 @@ public class RabbitMQConfig {
     }
 
     private TopicExchange smestajExchange() {
-        return new TopicExchange("smestaj.exchange", true, false);
+        return new TopicExchange(SMESTAJ_EXCHANGE, true, false);
     }
 
     @Bean

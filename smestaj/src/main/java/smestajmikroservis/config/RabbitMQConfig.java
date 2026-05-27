@@ -26,7 +26,6 @@ public class RabbitMQConfig {
 
     public static final String SMESTAJ_WORKORDER_CREATED_DLQ = "smestaj.workorder-created.dlq";
     public static final String SMESTAJ_WORKORDER_COMPLETED_DLQ = "smestaj.workorder-completed.dlq";
-    public static final String ODRZAVANJE_UNIT_DELETED_DLQ = "odrzavanje.unit-deleted.dlq";
 
     public static final String TIMESLOT_UPDATED_ROUTING_KEY = "timeslot.updated";
     public static final String TIMESLOT_FEEDBACK_ROUTING_KEY = "timeslot.feedback";
@@ -36,13 +35,11 @@ public class RabbitMQConfig {
         return new TopicExchange(SMESTAJ_EXCHANGE, true, false);
     }
 
-    @Bean
-    public TopicExchange odrzavanjeExchange() {
+    private TopicExchange odrzavanjeExchange() {
         return new TopicExchange(ODRZAVANJE_EXCHANGE, true, false);
     }
 
-    @Bean
-    public TopicExchange avantureExchange() {
+    private TopicExchange avantureExchange() {
         return new TopicExchange(AVANTURE_EXCHANGE, true, false);
     }
 
@@ -88,29 +85,6 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public Queue unitDeletedQueue() {
-        return QueueBuilder.durable(ODRZAVANJE_UNIT_DELETED_QUEUE)
-                .withArgument("x-dead-letter-exchange", DLX_EXCHANGE)
-                .withArgument("x-dead-letter-routing-key", ODRZAVANJE_UNIT_DELETED_DLQ)
-                .build();
-    }
-
-    @Bean
-    public Queue unitDeletedDlq() {
-        return QueueBuilder.durable(ODRZAVANJE_UNIT_DELETED_DLQ).build();
-    }
-
-    @Bean
-    public Binding unitDeletedBinding() {
-        return BindingBuilder.bind(unitDeletedQueue()).to(smestajExchange()).with("unit.deleted");
-    }
-
-    @Bean
-    public Binding unitDeletedDlqBinding() {
-        return BindingBuilder.bind(unitDeletedDlq()).to(dlxExchange()).with(ODRZAVANJE_UNIT_DELETED_DLQ);
-    }
-
-    @Bean
     public Binding workorderCreatedBinding() {
         return BindingBuilder.bind(workorderCreatedQueue()).to(odrzavanjeExchange()).with("workorder.created");
     }
@@ -152,8 +126,7 @@ public class RabbitMQConfig {
     }
 
     @Bean
-    public SimpleRabbitListenerContainerFactory rabbitListenerContainerFactory(
-            ConnectionFactory connectionFactory,
+    public SimpleRabbitListenerContainerFactory rabbitListenerContainerFactory( ConnectionFactory connectionFactory,
             Jackson2JsonMessageConverter messageConverter) {
         SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
         factory.setConnectionFactory(connectionFactory);
