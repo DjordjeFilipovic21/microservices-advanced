@@ -38,7 +38,7 @@ public class AvantureEventConsumer {
             log.error("[RabbitMQ] Greska pri obradi timeslot.updated za timeSlotId={}: {}",
                     event.getTimeSlotId(), e.getMessage());
             sendFeedback(event.getTimeSlotId(), "REJECTED", e.getMessage());
-            channel.basicAck(tag, false);
+            channel.basicNack(tag, false, true);
         }
     }
 
