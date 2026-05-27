@@ -25,8 +25,7 @@ public class OdrzavanjeEventConsumer {
 
     @RabbitListener(queues = RabbitMQConfig.SMESTAJ_WORKORDER_CREATED_QUEUE)
     public void onWorkOrderCreated(WorkOrderCreatedEvent event, Channel channel, @Header(AmqpHeaders.DELIVERY_TAG) long tag) throws IOException {
-        log.info("[RabbitMQ] Primljen dogadjaj workorder.created za nalog id={}, jedinica id={}",
-                event.getWorkOrderId(), event.getUnitId());
+        log.info("[RabbitMQ] Primljen dogadjaj workorder.created za nalog id={}, jedinica id={}", event.getWorkOrderId(), event.getUnitId());
         try {
             availabilityCalendarService.blockForMaintenance(event);
             channel.basicAck(tag, false);

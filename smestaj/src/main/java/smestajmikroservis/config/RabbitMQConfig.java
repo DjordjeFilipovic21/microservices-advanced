@@ -20,7 +20,6 @@ public class RabbitMQConfig {
     public static final String TIMESLOT_FEEDBACK_EXCHANGE = "timeslot.feedback.exchange";
     public static final String DLX_EXCHANGE = "dlx.exchange";
 
-
     public static final String SMESTAJ_WORKORDER_CREATED_QUEUE = "smestaj.workorder-created.queue";
     public static final String SMESTAJ_WORKORDER_COMPLETED_QUEUE = "smestaj.workorder-completed.queue";
     public static final String SMESTAJ_TIMESLOT_UPDATED_QUEUE = "smestaj.timeslot.updated.queue";
@@ -58,6 +57,9 @@ public class RabbitMQConfig {
         return new DirectExchange(DLX_EXCHANGE, true, false);
     }
 
+    private TopicExchange odrzavanjeExchange() {
+        return new TopicExchange("odrzavanje.exchange", true, false);
+    }
 
     @Bean
     public Queue workorderCreatedQueue() {
