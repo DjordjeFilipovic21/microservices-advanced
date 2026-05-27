@@ -5,16 +5,19 @@ import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import io.github.resilience4j.retry.annotation.Retry;
 import org.raflab.avantureservice.client.VodiciClient;
 import org.raflab.avantureservice.config.RabbitMQConfig;
+import org.raflab.avantureservice.converter.AdventureCategoriesConverter;
 import org.raflab.avantureservice.converter.AdventuresConverter;
 import org.raflab.avantureservice.converter.TimeSlotsConverter;
 import org.raflab.avantureservice.dto.request.TimeSlotsRequest;
 import org.raflab.avantureservice.dto.response.GuideResponse;
 import org.raflab.avantureservice.dto.response.TimeSlotsResponse;
 import org.raflab.avantureservice.dto.response.VacationsResponse;
+import org.raflab.avantureservice.model.AdventureCategories;
 import org.raflab.avantureservice.model.Adventures;
 import org.raflab.avantureservice.model.TimeSlots;
 import org.raflab.avantureservice.observer.AnnouncementsSubscriber;
 import org.raflab.avantureservice.observer.TimeSlotPublisher;
+import org.raflab.avantureservice.repositories.AdventureCategoriesRepository;
 import org.raflab.avantureservice.repositories.AdventuresRepository;
 import org.raflab.avantureservice.repositories.TimeSlotsRepository;
 import org.raflab.sharedevents.AdventureTimeSlotFeedbackEvent;
@@ -38,6 +41,8 @@ public class TimeSlotsService implements TimeSlotPublisher {
     private TimeSlotsRepository timeSlotsRepository;
     @Autowired
     private AdventuresRepository adventuresRepository;
+    @Autowired
+    private AdventureCategoriesRepository adventureCategoriesRepository;
 
     private final List<AnnouncementsSubscriber> subscribers = new ArrayList<>();
 
@@ -94,7 +99,23 @@ public class TimeSlotsService implements TimeSlotPublisher {
             timeSlots.setEndTime(timeSlotsRequest.getEndTime());
             timeSlots.setCurrent_occupancy(timeSlotsRequest.getCurrent_occupancy());
             timeSlots.setMax_capacity(timeSlotsRequest.getMax_capacity());
-            timeSlots.setAdventures(AdventuresConverter.toAdventures(timeSlotsRequest.getAdventuresRequest()));
+            Adventures adventures;
+            Optional<Adventures> adv=adventuresRepository.findByTitle(timeSlotsRequest.getAdventuresRequest().getTitle());
+            if(adv.isPresent()){
+                adventures=adv.get();
+            }else{
+                adventures=AdventuresConverter.toAdventures(timeSlotsRequest.getAdventuresRequest());
+            }
+            Optional<AdventureCategories> adcg=adventureCategoriesRepository.findByName(timeSlotsRequest.getAdventuresRequest().getAdventure_categoriesRequest().getName());
+            if(adcg.isPresent()){
+                adventures.setAdventure_categories(adcg.get());
+            }else {
+                AdventureCategories newAdventureCategories=AdventureCategoriesConverter.toAdventureCategories(timeSlotsRequest.getAdventuresRequest().getAdventure_categoriesRequest());
+                adventureCategoriesRepository.save(newAdventureCategories);
+                adventures.setAdventure_categories(newAdventureCategories);
+            }
+            adventuresRepository.save(adventures);
+            timeSlots.setAdventures(adventures);
             TimeSlots savedTimeSlot = timeSlotsRepository.save(timeSlots);
             publishTimeSlotUpdated(savedTimeSlot, oldStartDate, oldEndDate);
         }else {
