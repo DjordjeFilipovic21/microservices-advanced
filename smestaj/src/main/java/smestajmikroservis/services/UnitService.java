@@ -121,8 +121,7 @@ public class UnitService {
         unitRepository.deleteById(id);
 
         try {
-            rabbitTemplate.convertAndSend(RabbitMQConfig.SMESTAJ_EXCHANGE, "unit.deleted",
-                    new UnitDeletedEvent(id, unitName, LocalDateTime.now()));
+            rabbitTemplate.convertAndSend(RabbitMQConfig.SMESTAJ_EXCHANGE, "unit.deleted", new UnitDeletedEvent(id, unitName, LocalDateTime.now()));
             log.info("[RabbitMQ] Objavljen dogadjaj unit.deleted za jedinicu id={}", id);
         } catch (AmqpException e) {
             log.warn("[RabbitMQ] Nije moguce objaviti dogadjaj unit.deleted za id={}: {}", id, e.getMessage());

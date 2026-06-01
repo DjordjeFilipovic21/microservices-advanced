@@ -8,6 +8,7 @@ import smestajmikroservis.entity.AvailabilityCalendar;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface AvailabilityCalendarRepository extends JpaRepository<AvailabilityCalendar, Long> {
@@ -32,6 +33,8 @@ public interface AvailabilityCalendarRepository extends JpaRepository<Availabili
 
     List<AvailabilityCalendar> findByWorkOrderId(Long workOrderId);
 
+    Optional<AvailabilityCalendar> findByTimeSlotId(Long timeSlotId);
+
     // Opcija 1: Osnovni query
     @Query("SELECT a FROM AvailabilityCalendar a WHERE " +
             "a.unit.name = :unitName AND " +
@@ -42,5 +45,16 @@ public interface AvailabilityCalendarRepository extends JpaRepository<Availabili
             @Param("endDate") LocalDate endDate,
             @Param("unitName") String unitName,
             @Param("unitAddress") String unitAddress
+    );
+
+    @Query("SELECT a FROM AvailabilityCalendar a WHERE " +
+            "a.unit.id = :unitId AND " +
+            "a.id <> :calendarId AND " +
+            "a.startDate < :endDate AND a.endDate > :startDate")
+    List<AvailabilityCalendar> findOverlappingForUnitExcludingCalendar(
+            @Param("unitId") Long unitId,
+            @Param("calendarId") Long calendarId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
     );
 }

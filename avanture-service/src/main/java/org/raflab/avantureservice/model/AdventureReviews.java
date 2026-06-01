@@ -15,6 +15,8 @@ public class AdventureReviews {
     private Integer rating;
     private String comment;
     private LocalDate created_at;
+    private String feedbackStatus;
+    private String feedbackMessage;
     @ManyToOne
     private Adventures adventures;
 }

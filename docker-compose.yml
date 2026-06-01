@@ -140,7 +140,8 @@ services:
 
   avanture-service:
     build:
-      context: ./avanture-service
+      context: .
+      dockerfile: avanture-service/Dockerfile
     image: avanture-service:local
     container_name: avanture-service
     environment:
@@ -154,10 +155,16 @@ services:
       SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL: "true"
       SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION: "true"
       SPRING_SQL_INIT_MODE: always
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
     depends_on:
       configservice:
         condition: service_healthy
       db-mysql:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     restart: on-failure
     networks:
@@ -165,7 +172,8 @@ services:
 
   vodici-service:
     build:
-      context: ./vodici-service
+      context: .
+      dockerfile: vodici-service/Dockerfile
     image: vodici-service:local
     container_name: vodici-service
     environment:
@@ -179,10 +187,16 @@ services:
       SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL: "true"
       SPRING_JPA_DEFER_DATASOURCE_INITIALIZATION: "true"
       SPRING_SQL_INIT_MODE: always
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
     depends_on:
       configservice:
         condition: service_healthy
       db-mysql:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     restart: on-failure
     networks:

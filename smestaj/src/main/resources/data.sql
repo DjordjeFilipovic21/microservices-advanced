@@ -70,30 +70,36 @@ INSERT IGNORE INTO price_tier (id, name, multiplier, start_date, end_date, unit_
     (16, 'Van sezone',    1.0, '2026-09-01', '2026-11-30', 4);
 
 -- 6. Ubaci availability calendar
+-- Svaki unit ima dva unosa: jedan sa time_slot_id=1, drugi sa time_slot_id=2
+-- Ostali unosi (regularne rezervacije) imaju time_slot_id=NULL
+
 -- Brvnara Bor (unit_id=1)
-INSERT IGNORE INTO availability_calendar (id, start_date, end_date, reason, unit_id) VALUES
-    (1, '2026-07-10', '2026-07-20', 'Rezervisano', 1),
-    (2, '2026-08-01', '2026-08-10', 'Rezervisano', 1),
-    (3, '2026-12-25', '2026-12-30', 'Rezervisano - Novogodišnji praznici', 1);
+INSERT IGNORE INTO availability_calendar (id, start_date, end_date, reason, unit_id, work_order_id, time_slot_id) VALUES
+    (1, '2026-07-10', '2026-07-20', 'Rezervisano', 1, NULL, NULL),
+    (2, '2026-08-01', '2026-08-10', 'Blokada - avantura termin', 1, NULL, 1),
+    (3, '2026-12-25', '2026-12-30', 'Blokada - avantura termin', 1, NULL, 2);
 
 -- Apartman Sunny (unit_id=2)
-INSERT IGNORE INTO availability_calendar (id, start_date, end_date, reason, unit_id) VALUES
-    (4, '2026-07-05', '2026-07-15', 'Rezervisano', 2),
-    (5, '2026-08-15', '2026-08-25', 'Rezervisano', 2);
+INSERT IGNORE INTO availability_calendar (id, start_date, end_date, reason, unit_id, work_order_id, time_slot_id) VALUES
+    (4, '2026-07-05', '2026-07-15', 'Rezervisano', 2, NULL, NULL),
+    (5, '2026-08-15', '2026-08-25', 'Blokada - avantura termin', 2, NULL, NULL),
+    (6, '2026-09-01', '2026-09-05', 'Blokada - avantura termin', 2, NULL, NULL);
 
 -- Vila Zlatibor (unit_id=3)
-INSERT IGNORE INTO availability_calendar (id, start_date, end_date, reason, unit_id) VALUES
-    (6, '2026-07-01', '2026-07-31', 'Rezervisano - ceo jul', 3),
-    (7, '2026-12-20', '2027-01-10', 'Rezervisano - Novogodišnji praznici', 3);
+INSERT IGNORE INTO availability_calendar (id, start_date, end_date, reason, unit_id, work_order_id, time_slot_id) VALUES
+    (7, '2026-07-01', '2026-07-31', 'Rezervisano - ceo jul', 3, NULL, NULL),
+    (8, '2026-12-20', '2027-01-10', 'Blokada - avantura termin', 3, NULL, NULL),
+    (9, '2026-11-01', '2026-11-05', 'Blokada - avantura termin', 3, NULL, NULL);
 
 -- Planinska kuća (unit_id=4)
-INSERT IGNORE INTO availability_calendar (id, start_date, end_date, reason, unit_id) VALUES
-    (8, '2026-07-18', '2026-07-25', 'Rezervisano', 4),
-    (9, '2026-08-05', '2026-08-12', 'Rezervisano', 4);
+INSERT IGNORE INTO availability_calendar (id, start_date, end_date, reason, unit_id, work_order_id, time_slot_id) VALUES
+    (10, '2026-07-18', '2026-07-25', 'Rezervisano', 4, NULL, NULL),
+    (11, '2026-08-05', '2026-08-12', 'Blokada - avantura termin', 4, NULL, NULL),
+    (12, '2026-09-10', '2026-09-15', 'Blokada - avantura termin', 4, NULL, NULL);
 
 -- Postavi auto-increment sekvence iznad seed podataka
 ALTER TABLE address AUTO_INCREMENT = 5;
 ALTER TABLE unit AUTO_INCREMENT = 5;
 ALTER TABLE facility AUTO_INCREMENT = 9;
 ALTER TABLE price_tier AUTO_INCREMENT = 17;
-ALTER TABLE availability_calendar AUTO_INCREMENT = 10;
+ALTER TABLE availability_calendar AUTO_INCREMENT = 13;

@@ -11,5 +11,7 @@ public class AdventureReviewResponse {
     private Integer rating;
     private String comment;
     private LocalDate created_at;
+    private String feedbackStatus;
+    private String feedbackMessage;
     private AdventuresResponse adventuresResponse;
 }

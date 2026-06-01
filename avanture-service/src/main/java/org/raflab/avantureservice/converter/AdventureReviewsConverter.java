@@ -26,9 +26,12 @@ public class AdventureReviewsConverter {
     }
     public static AdventureReviewResponse toAdventuresReviewsResponse(AdventureReviews adventuresReviews){
         AdventureReviewResponse adventureReviewResponse = new AdventureReviewResponse();
+        adventureReviewResponse.setId(adventuresReviews.getId());
         adventureReviewResponse.setRating(adventuresReviews.getRating());
         adventureReviewResponse.setComment(adventuresReviews.getComment());
         adventureReviewResponse.setCreated_at(adventuresReviews.getCreated_at());
+        adventureReviewResponse.setFeedbackStatus(adventuresReviews.getFeedbackStatus());
+        adventureReviewResponse.setFeedbackMessage(adventuresReviews.getFeedbackMessage());
         adventureReviewResponse.setAdventuresResponse(AdventuresConverter.toAdventuresResponse(adventuresReviews.getAdventures()));
 
         return adventureReviewResponse;

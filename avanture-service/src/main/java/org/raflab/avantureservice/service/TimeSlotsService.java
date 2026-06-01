@@ -4,23 +4,33 @@ import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import io.github.resilience4j.retry.annotation.Retry;
 import org.raflab.avantureservice.client.VodiciClient;
+import org.raflab.avantureservice.config.RabbitMQConfig;
+import org.raflab.avantureservice.converter.AdventureCategoriesConverter;
 import org.raflab.avantureservice.converter.AdventuresConverter;
 import org.raflab.avantureservice.converter.TimeSlotsConverter;
 import org.raflab.avantureservice.dto.request.TimeSlotsRequest;
 import org.raflab.avantureservice.dto.response.GuideResponse;
 import org.raflab.avantureservice.dto.response.TimeSlotsResponse;
 import org.raflab.avantureservice.dto.response.VacationsResponse;
+import org.raflab.avantureservice.model.AdventureCategories;
 import org.raflab.avantureservice.model.Adventures;
 import org.raflab.avantureservice.model.TimeSlots;
 import org.raflab.avantureservice.observer.AnnouncementsSubscriber;
 import org.raflab.avantureservice.observer.TimeSlotPublisher;
+import org.raflab.avantureservice.repositories.AdventureCategoriesRepository;
 import org.raflab.avantureservice.repositories.AdventuresRepository;
 import org.raflab.avantureservice.repositories.TimeSlotsRepository;
+import org.raflab.sharedevents.AdventureTimeSlotFeedbackEvent;
+import org.raflab.sharedevents.AdventureTimeSlotUpdatedEvent;
+import org.springframework.amqp.AmqpException;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -31,13 +41,17 @@ public class TimeSlotsService implements TimeSlotPublisher {
     private TimeSlotsRepository timeSlotsRepository;
     @Autowired
     private AdventuresRepository adventuresRepository;
+    @Autowired
+    private AdventureCategoriesRepository adventureCategoriesRepository;
 
     private final List<AnnouncementsSubscriber> subscribers = new ArrayList<>();
 
     private final VodiciClient vodiciClient;
+    private final RabbitTemplate rabbitTemplate;
 
-    public TimeSlotsService(VodiciClient vodiciClient, List<AnnouncementsSubscriber> subscriber) {
+    public TimeSlotsService(VodiciClient vodiciClient, RabbitTemplate rabbitTemplate, List<AnnouncementsSubscriber> subscriber) {
         this.vodiciClient = vodiciClient;
+        this.rabbitTemplate = rabbitTemplate;
         this.subscribers.addAll(subscriber);
     }
 
@@ -79,15 +93,74 @@ public class TimeSlotsService implements TimeSlotPublisher {
 
         if(timeSlotsRepository.existsById(id)){
             TimeSlots timeSlots=timeSlotsRepository.findById(id).get();
+            LocalDate oldStartDate = timeSlots.getStartTime();
+            LocalDate oldEndDate = timeSlots.getEndTime();
             timeSlots.setStartTime(timeSlotsRequest.getStartTime());
             timeSlots.setEndTime(timeSlotsRequest.getEndTime());
             timeSlots.setCurrent_occupancy(timeSlotsRequest.getCurrent_occupancy());
             timeSlots.setMax_capacity(timeSlotsRequest.getMax_capacity());
-            timeSlots.setAdventures(AdventuresConverter.toAdventures(timeSlotsRequest.getAdventuresRequest()));
-            timeSlotsRepository.save(timeSlots);
+            Adventures adventures;
+            Optional<Adventures> adv=adventuresRepository.findByTitle(timeSlotsRequest.getAdventuresRequest().getTitle());
+            if(adv.isPresent()){
+                adventures=adv.get();
+            }else{
+                adventures=AdventuresConverter.toAdventures(timeSlotsRequest.getAdventuresRequest());
+            }
+            Optional<AdventureCategories> adcg=adventureCategoriesRepository.findByName(timeSlotsRequest.getAdventuresRequest().getAdventure_categoriesRequest().getName());
+            if(adcg.isPresent()){
+                adventures.setAdventure_categories(adcg.get());
+            }else {
+                AdventureCategories newAdventureCategories=AdventureCategoriesConverter.toAdventureCategories(timeSlotsRequest.getAdventuresRequest().getAdventure_categoriesRequest());
+                adventureCategoriesRepository.save(newAdventureCategories);
+                adventures.setAdventure_categories(newAdventureCategories);
+            }
+            adventuresRepository.save(adventures);
+            timeSlots.setAdventures(adventures);
+            TimeSlots savedTimeSlot = timeSlotsRepository.save(timeSlots);
+            publishTimeSlotUpdated(savedTimeSlot, oldStartDate, oldEndDate);
         }else {
-            timeSlotsRepository.save(TimeSlotsConverter.toTimeSlots(timeSlotsRequest));
+            TimeSlots savedTimeSlot = timeSlotsRepository.save(TimeSlotsConverter.toTimeSlots(timeSlotsRequest));
+            publishTimeSlotUpdated(savedTimeSlot, null, null);
         }
+    }
+
+    private void publishTimeSlotUpdated(TimeSlots timeSlots, LocalDate oldStartDate, LocalDate oldEndDate) {
+        Long adventureId = timeSlots.getAdventures() != null ? timeSlots.getAdventures().getId() : null;
+        AdventureTimeSlotUpdatedEvent event = new AdventureTimeSlotUpdatedEvent(
+                timeSlots.getId(),
+                adventureId,
+                oldStartDate,
+                oldEndDate,
+                timeSlots.getStartTime(),
+                timeSlots.getEndTime()
+        );
+
+        try {
+            rabbitTemplate.convertAndSend(
+                    RabbitMQConfig.AVANTURE_EXCHANGE,
+                    RabbitMQConfig.TIMESLOT_UPDATED_ROUTING_KEY,
+                    event
+            );
+            System.out.println("[RabbitMQ] Objavljen timeslot.updated za timeSlotId=" + timeSlots.getId());
+        } catch (AmqpException e) {
+            System.out.println("[RabbitMQ] Nije moguce objaviti timeslot.updated za timeSlotId="
+                    + timeSlots.getId() + ": " + e.getMessage());
+        }
+    }
+
+    @Transactional
+    public void applyTimeSlotFeedback(AdventureTimeSlotFeedbackEvent event) {
+        if (event.getTimeSlotId() == null) {
+            return;
+        }
+
+        timeSlotsRepository.findById(event.getTimeSlotId()).ifPresent(timeSlot -> {
+            timeSlot.setFeedbackStatus(event.getStatus());
+            timeSlot.setFeedbackMessage(event.getMessage());
+            timeSlotsRepository.save(timeSlot);
+            System.out.println("[RabbitMQ] Feedback za timeSlotId=" + event.getTimeSlotId()
+                    + " upisan kao " + event.getStatus());
+        });
     }
 
     public TimeSlotsResponse findbyid(Long id){
