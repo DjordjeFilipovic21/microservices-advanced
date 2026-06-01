@@ -36,7 +36,7 @@ public class RouteSecConfig {
             new RouteRule("GET",    "/api/bookings/",  List.of("ROLE_ADMIN", "ROLE_HOST", "ROLE_GUEST")),
             new RouteRule("PUT",    "/api/bookings/",  List.of("ROLE_ADMIN", "ROLE_HOST")),
 
-            new RouteRule("GET",    "/api/booking-status-logs/",     List.of("ROLE_ADMIN", "ROLE_HOST")),
+            new RouteRule("GET",    "/api/system/status",         List.of("ROLE_ADMIN", "ROLE_HOST", "ROLE_GUEST")),
 
             new RouteRule("POST",   "/api/cancellation-policies/",   List.of("ROLE_ADMIN")),
             new RouteRule("GET",    "/api/cancellation-policies/",   List.of("ROLE_ADMIN", "ROLE_HOST", "ROLE_GUEST")),
@@ -46,8 +46,7 @@ public class RouteSecConfig {
 
             
             // Finances - transactions
-            new RouteRule("POST",   "/api/transactions/",    List.of("ROLE_ADMIN", "ROLE_HOST")),
-            new RouteRule("GET",    "/api/transactions/",    List.of("ROLE_ADMIN", "ROLE_HOST")),
+            new RouteRule("POST",   "/api/invoices/",    List.of("ROLE_ADMIN", "ROLE_HOST")),
 
             // Finances - invoices
             new RouteRule("POST",   "/api/invoices/",        List.of("ROLE_ADMIN", "ROLE_HOST")),
@@ -61,6 +60,7 @@ public class RouteSecConfig {
 
             // Finances - tax rates
             new RouteRule("POST",   "/api/tax-rates/",       List.of("ROLE_ADMIN")),
+            new RouteRule("GET",    "/api/tax-rates/",       List.of("ROLE_ADMIN", "ROLE_HOST")),
 
             new RouteRule("POST",   "/api/adventures/",List.of("ROLE_ADMIN", "ROLE_GUIDE")),
             new RouteRule(null,     "/",               List.of("ROLE_ADMIN","ROLE_GUEST","ROLE_GUIDE","ROLE_HOST","ROLE_SUPPORT")),
