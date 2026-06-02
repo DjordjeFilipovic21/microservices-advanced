@@ -23,23 +23,29 @@ public class RabbitMQConfig {
     public static final String SMESTAJ_WORKORDER_CREATED_QUEUE = "smestaj.workorder-created.queue";
     public static final String SMESTAJ_WORKORDER_COMPLETED_QUEUE = "smestaj.workorder-completed.queue";
     public static final String SMESTAJ_TIMESLOT_UPDATED_QUEUE = "smestaj.timeslot.updated.queue";
+    public static final String BOOKING_CREATED_QUEUE = "booking-created.queue";
+
 
     public static final String SMESTAJ_WORKORDER_CREATED_DLQ = "smestaj.workorder-created.dlq";
     public static final String SMESTAJ_WORKORDER_COMPLETED_DLQ = "smestaj.workorder-completed.dlq";
+    public static final String BOOKING_CREATED_DLQ = "booking-created.dlq";
 
     public static final String TIMESLOT_UPDATED_ROUTING_KEY = "timeslot.updated";
     public static final String TIMESLOT_FEEDBACK_ROUTING_KEY = "timeslot.feedback";
+    public static final String BOOKING_CREATED_ROUTING_KEY = "booking.created";
 
     @Bean
     public TopicExchange smestajExchange() {
         return new TopicExchange(SMESTAJ_EXCHANGE, true, false);
     }
 
-    private TopicExchange odrzavanjeExchange() {
+    @Bean
+    public TopicExchange odrzavanjeExchange() {
         return new TopicExchange(ODRZAVANJE_EXCHANGE, true, false);
     }
 
-    private TopicExchange avantureExchange() {
+    @Bean
+    public TopicExchange avantureExchange() {
         return new TopicExchange(AVANTURE_EXCHANGE, true, false);
     }
 
@@ -75,6 +81,14 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Queue bookingCreatedQueue() {
+        return QueueBuilder.durable(BOOKING_CREATED_QUEUE)
+                .withArgument("x-dead-letter-exchange", DLX_EXCHANGE)
+                .withArgument("x-dead-letter-routing-key", BOOKING_CREATED_DLQ)
+                .build();
+    }
+
+    @Bean
     public Queue workorderCreatedDlq() {
         return QueueBuilder.durable(SMESTAJ_WORKORDER_CREATED_DLQ).build();
     }
@@ -82,6 +96,11 @@ public class RabbitMQConfig {
     @Bean
     public Queue workorderCompletedDlq() {
         return QueueBuilder.durable(SMESTAJ_WORKORDER_COMPLETED_DLQ).build();
+    }
+
+    @Bean
+    public Queue bookingCreatedDlq() {
+        return QueueBuilder.durable(BOOKING_CREATED_DLQ).build();
     }
 
     @Bean
@@ -100,6 +119,11 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Binding bookingCreatedBinding() {
+        return BindingBuilder.bind(bookingCreatedQueue()).to(smestajExchange()).with(BOOKING_CREATED_ROUTING_KEY);
+    }
+
+    @Bean
     public Binding workorderCreatedDlqBinding() {
         return BindingBuilder.bind(workorderCreatedDlq()).to(dlxExchange()).with(SMESTAJ_WORKORDER_CREATED_DLQ);
     }
@@ -107,6 +131,11 @@ public class RabbitMQConfig {
     @Bean
     public Binding workorderCompletedDlqBinding() {
         return BindingBuilder.bind(workorderCompletedDlq()).to(dlxExchange()).with(SMESTAJ_WORKORDER_COMPLETED_DLQ);
+    }
+
+    @Bean
+    public Binding bookingCreatedDlqBinding() {
+        return BindingBuilder.bind(bookingCreatedDlq()).to(dlxExchange()).with(BOOKING_CREATED_DLQ);
     }
 
     @Bean
