@@ -1,6 +1,7 @@
 package org.example.bookingservice.service;
 
 import lombok.RequiredArgsConstructor;
+import org.example.bookingservice.config.RabbitMQConfig;
 import org.example.bookingservice.dto.booking.BookingResponse;
 import org.example.bookingservice.dto.booking.BookingRevenueSummaryResponse;
 import org.example.bookingservice.dto.booking.BookingSearchResponse;
@@ -24,6 +25,11 @@ import org.example.bookingservice.repository.BookingRepository;
 import org.example.bookingservice.repository.BookingStatusLogRepository;
 import org.example.bookingservice.repository.CancellationPolicyRepository;
 import org.example.bookingservice.repository.GuestRepository;
+import org.raflab.sharedevents.BookingCreatedEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.amqp.AmqpException;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,12 +43,16 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BookingService {
 
+    private static final Logger log = LoggerFactory.getLogger(BookingService.class);
+
+
     private final AddOnItemRepository addOnItemRepository;
     private final BookingRepository bookingRepository;
     private final GuestRepository guestRepository;
     private final CancellationPolicyRepository cancellationPolicyRepository;
     private final BookingStatusLogRepository bookingStatusLogRepository;
     private final BookingMapper bookingMapper;
+    private final RabbitTemplate rabbitTemplate;
 
     @Transactional
     public void createBooking(CreateBookingRequest request) {
@@ -72,6 +82,27 @@ public class BookingService {
                 .changedAt(Instant.now())
                 .note("Initial booking state")
                 .build();
+
+        try {
+            BookingCreatedEvent event = BookingCreatedEvent.builder()
+                    .bookingId(savedBooking.getId())
+                    .unitId(savedBooking.getUnitId())
+                    .guestId(guest.getId())
+                    .policyId(policy != null ? policy.getId() : null)
+                    .startDate(savedBooking.getStartDate())
+                    .endDate(savedBooking.getEndDate())
+                    .totalPrice(savedBooking.getTotalPrice())
+                    .build();
+
+            rabbitTemplate.convertAndSend(
+                    RabbitMQConfig.SMESTAJ_EXCHANGE,
+                    RabbitMQConfig.BOOKING_CREATED_ROUTING_KEY,
+                    event
+            );
+            log.info("[RabbitMQ] Objavljen dogadjaj booking.created za booking id={}", savedBooking.getId());
+        } catch (AmqpException e) {
+            log.warn("[RabbitMQ] Nije moguce objaviti dogadjaj booking.created: {}", e.getMessage());
+        }
 
         bookingStatusLogRepository.save(statusLog);
     }
