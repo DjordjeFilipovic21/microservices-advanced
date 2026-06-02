@@ -204,7 +204,8 @@ services:
 
   booking-service:
     build:
-      context: ./booking-service
+      context: .
+      dockerfile: booking-service/Dockerfile
     image: booking-service:local
     container_name: booking-service
     environment:
@@ -219,10 +220,16 @@ services:
       SPRING_SQL_INIT_MODE: always
       SPRING_SQL_INIT_SCHEMA_LOCATIONS: optional:classpath:/disabled-schema.sql
       SPRING_SQL_INIT_DATA_LOCATIONS: classpath:data.sql
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
     depends_on:
       configservice:
         condition: service_healthy
       db-mysql:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     restart: on-failure
     networks:
@@ -230,7 +237,8 @@ services:
 
   finance-service:
     build:
-      context: ./finance-service
+      context: .
+      dockerfile: finance-service/Dockerfile
     image: finance-service:local
     container_name: finance-service
     environment:
