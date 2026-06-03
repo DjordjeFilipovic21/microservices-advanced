@@ -32,6 +32,8 @@ import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -83,28 +85,18 @@ public class BookingService {
                 .note("Initial booking state")
                 .build();
 
-        try {
-            BookingCreatedEvent event = BookingCreatedEvent.builder()
-                    .bookingId(savedBooking.getId())
-                    .unitId(savedBooking.getUnitId())
-                    .guestId(guest.getId())
-                    .policyId(policy != null ? policy.getId() : null)
-                    .startDate(savedBooking.getStartDate())
-                    .endDate(savedBooking.getEndDate())
-                    .totalPrice(savedBooking.getTotalPrice())
-                    .build();
-
-            rabbitTemplate.convertAndSend(
-                    RabbitMQConfig.SMESTAJ_EXCHANGE,
-                    RabbitMQConfig.BOOKING_CREATED_ROUTING_KEY,
-                    event
-            );
-            log.info("[RabbitMQ] Objavljen dogadjaj booking.created za booking id={}", savedBooking.getId());
-        } catch (AmqpException e) {
-            log.warn("[RabbitMQ] Nije moguce objaviti dogadjaj booking.created: {}", e.getMessage());
-        }
+        BookingCreatedEvent event = BookingCreatedEvent.builder()
+                .bookingId(savedBooking.getId())
+                .unitId(savedBooking.getUnitId())
+                .guestId(guest.getId())
+                .policyId(policy != null ? policy.getId() : null)
+                .startDate(savedBooking.getStartDate())
+                .endDate(savedBooking.getEndDate())
+                .totalPrice(savedBooking.getTotalPrice())
+                .build();
 
         bookingStatusLogRepository.save(statusLog);
+        publishBookingCreatedAfterCommit(event);
     }
 
     @Transactional(readOnly = true)
@@ -248,5 +240,32 @@ public class BookingService {
 
     private List<BookingStatus> activeStatuses() {
         return List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
+    }
+
+    private void publishBookingCreatedAfterCommit(BookingCreatedEvent event) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            publishBookingCreated(event);
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                publishBookingCreated(event);
+            }
+        });
+    }
+
+    private void publishBookingCreated(BookingCreatedEvent event) {
+        try {
+            rabbitTemplate.convertAndSend(
+                    RabbitMQConfig.SMESTAJ_EXCHANGE,
+                    RabbitMQConfig.BOOKING_CREATED_ROUTING_KEY,
+                    event
+            );
+            log.info("[RabbitMQ] Objavljen dogadjaj booking.created za booking id={}", event.getBookingId());
+        } catch (AmqpException e) {
+            log.warn("[RabbitMQ] Nije moguce objaviti dogadjaj booking.created: {}", e.getMessage());
+        }
     }
 }
