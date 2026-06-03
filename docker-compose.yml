@@ -254,6 +254,10 @@ services:
       SPRING_SQL_INIT_MODE: always
       SPRING_SQL_INIT_SCHEMA_LOCATIONS: optional:classpath:/disabled-schema.sql
       SPRING_SQL_INIT_DATA_LOCATIONS: classpath:data.sql
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: guest
+      SPRING_RABBITMQ_PASSWORD: guest
     depends_on:
       configservice:
         condition: service_healthy
@@ -261,6 +265,8 @@ services:
         condition: service_healthy
       booking-service:
         condition: service_started
+      rabbitmq:
+        condition: service_healthy
     restart: on-failure
     networks:
       - micro-network

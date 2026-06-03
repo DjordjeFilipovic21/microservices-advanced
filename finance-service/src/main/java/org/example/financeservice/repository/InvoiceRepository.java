@@ -8,4 +8,6 @@ import java.util.List;
 
 public interface InvoiceRepository extends JpaRepository<Invoice, Long> {
     List<Invoice> findByStatus(InvoiceStatus status);
+
+    boolean existsByBookingId(Long bookingId);
 }
