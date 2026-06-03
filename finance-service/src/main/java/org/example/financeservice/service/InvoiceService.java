@@ -26,6 +26,7 @@ import org.example.financeservice.repository.InvoiceRepository;
 import org.example.financeservice.repository.PaymentMethodRepository;
 import org.example.financeservice.repository.TaxRateRepository;
 import org.example.financeservice.repository.TransactionRepository;
+import org.raflab.sharedevents.BookingInvoiceRequestedEvent;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,6 +40,7 @@ import java.time.Instant;
 public class InvoiceService {
 
     private static final BigDecimal ONE_HUNDRED = new BigDecimal("100");
+    private static final String AUTO_INVOICE_TAX_NAME = "VAT";
 
     private final InvoiceRepository invoiceRepository;
     private final TaxRateRepository taxRateRepository;
@@ -77,6 +79,34 @@ public class InvoiceService {
                 .build();
 
         invoiceRepository.save(invoice);
+    }
+
+    @Transactional
+    public void createInvoiceFromBookingEvent(BookingInvoiceRequestedEvent event) {
+        if (invoiceRepository.existsByBookingId(event.getBookingId())) {
+            log.info("Invoice already exists for bookingId={}. Skipping automatic invoice creation.",
+                    event.getBookingId());
+            return;
+        }
+
+        TaxRate taxRate = taxRateRepository.findByTaxNameIgnoreCase(AUTO_INVOICE_TAX_NAME)
+                .orElseThrow(() -> new ResourceNotFoundException("Tax rate " + AUTO_INVOICE_TAX_NAME + " was not found."));
+
+        BigDecimal subtotal = scaleAmount(event.getSubtotal());
+        BigDecimal totalAmount = calculateTotalAmount(subtotal, taxRate.getPercentage());
+
+        Invoice invoice = Invoice.builder()
+                .bookingId(event.getBookingId())
+                .taxRate(taxRate)
+                .subtotal(subtotal)
+                .totalAmount(totalAmount)
+                .status(InvoiceStatus.ISSUED)
+                .build();
+
+        invoiceRepository.save(invoice);
+        log.info("Automatically created invoice for bookingId={} with status={}",
+                event.getBookingId(),
+                InvoiceStatus.ISSUED);
     }
 
     @Transactional(readOnly = true)

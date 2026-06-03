@@ -14,11 +14,18 @@ import org.springframework.context.annotation.Configuration;
 public class RabbitMQConfig {
 
     public static final String SMESTAJ_EXCHANGE = "smestaj.exchange";
+    public static final String FINANCE_EXCHANGE = "finance.exchange";
     public static final String BOOKING_CREATED_ROUTING_KEY = "booking.created";
+    public static final String BOOKING_INVOICE_REQUESTED_ROUTING_KEY = "booking.invoice-requested";
 
     @Bean
     public TopicExchange smestajExchange() {
         return new TopicExchange(SMESTAJ_EXCHANGE, true, false);
+    }
+
+    @Bean
+    public TopicExchange financeExchange() {
+        return new TopicExchange(FINANCE_EXCHANGE, true, false);
     }
 
     @Bean

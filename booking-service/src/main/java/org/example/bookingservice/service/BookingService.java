@@ -26,6 +26,7 @@ import org.example.bookingservice.repository.BookingStatusLogRepository;
 import org.example.bookingservice.repository.CancellationPolicyRepository;
 import org.example.bookingservice.repository.GuestRepository;
 import org.raflab.sharedevents.BookingCreatedEvent;
+import org.raflab.sharedevents.BookingInvoiceRequestedEvent;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.AmqpException;
@@ -95,8 +96,18 @@ public class BookingService {
                 .totalPrice(savedBooking.getTotalPrice())
                 .build();
 
+        BookingInvoiceRequestedEvent invoiceRequestedEvent = BookingInvoiceRequestedEvent.builder()
+                .bookingId(savedBooking.getId())
+                .guestId(guest.getId())
+                .unitId(savedBooking.getUnitId())
+                .startDate(savedBooking.getStartDate())
+                .endDate(savedBooking.getEndDate())
+                .subtotal(savedBooking.getTotalPrice())
+                .build();
+
         bookingStatusLogRepository.save(statusLog);
         publishBookingCreatedAfterCommit(event);
+        publishBookingInvoiceRequestedAfterCommit(invoiceRequestedEvent);
     }
 
     @Transactional(readOnly = true)
@@ -256,6 +267,20 @@ public class BookingService {
         });
     }
 
+    private void publishBookingInvoiceRequestedAfterCommit(BookingInvoiceRequestedEvent event) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            publishBookingInvoiceRequested(event);
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                publishBookingInvoiceRequested(event);
+            }
+        });
+    }
+
     private void publishBookingCreated(BookingCreatedEvent event) {
         try {
             rabbitTemplate.convertAndSend(
@@ -266,6 +291,19 @@ public class BookingService {
             log.info("[RabbitMQ] Objavljen dogadjaj booking.created za booking id={}", event.getBookingId());
         } catch (AmqpException e) {
             log.warn("[RabbitMQ] Nije moguce objaviti dogadjaj booking.created: {}", e.getMessage());
+        }
+    }
+
+    private void publishBookingInvoiceRequested(BookingInvoiceRequestedEvent event) {
+        try {
+            rabbitTemplate.convertAndSend(
+                    RabbitMQConfig.FINANCE_EXCHANGE,
+                    RabbitMQConfig.BOOKING_INVOICE_REQUESTED_ROUTING_KEY,
+                    event
+            );
+            log.info("[RabbitMQ] Objavljen dogadjaj booking.invoice-requested za booking id={}", event.getBookingId());
+        } catch (AmqpException e) {
+            log.warn("[RabbitMQ] Nije moguce objaviti dogadjaj booking.invoice-requested: {}", e.getMessage());
         }
     }
 }
