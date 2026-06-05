@@ -1,6 +1,7 @@
 package org.example.bookingservice.service;
 
 import lombok.RequiredArgsConstructor;
+import org.example.bookingservice.config.RabbitMQConfig;
 import org.example.bookingservice.dto.booking.BookingResponse;
 import org.example.bookingservice.dto.booking.BookingRevenueSummaryResponse;
 import org.example.bookingservice.dto.booking.BookingSearchResponse;
@@ -24,8 +25,16 @@ import org.example.bookingservice.repository.BookingRepository;
 import org.example.bookingservice.repository.BookingStatusLogRepository;
 import org.example.bookingservice.repository.CancellationPolicyRepository;
 import org.example.bookingservice.repository.GuestRepository;
+import org.raflab.sharedevents.BookingCreatedEvent;
+import org.raflab.sharedevents.BookingInvoiceRequestedEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.amqp.AmqpException;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -37,12 +46,16 @@ import java.util.List;
 @RequiredArgsConstructor
 public class BookingService {
 
+    private static final Logger log = LoggerFactory.getLogger(BookingService.class);
+
+
     private final AddOnItemRepository addOnItemRepository;
     private final BookingRepository bookingRepository;
     private final GuestRepository guestRepository;
     private final CancellationPolicyRepository cancellationPolicyRepository;
     private final BookingStatusLogRepository bookingStatusLogRepository;
     private final BookingMapper bookingMapper;
+    private final RabbitTemplate rabbitTemplate;
 
     @Transactional
     public void createBooking(CreateBookingRequest request) {
@@ -73,7 +86,28 @@ public class BookingService {
                 .note("Initial booking state")
                 .build();
 
+        BookingCreatedEvent event = BookingCreatedEvent.builder()
+                .bookingId(savedBooking.getId())
+                .unitId(savedBooking.getUnitId())
+                .guestId(guest.getId())
+                .policyId(policy != null ? policy.getId() : null)
+                .startDate(savedBooking.getStartDate())
+                .endDate(savedBooking.getEndDate())
+                .totalPrice(savedBooking.getTotalPrice())
+                .build();
+
+        BookingInvoiceRequestedEvent invoiceRequestedEvent = BookingInvoiceRequestedEvent.builder()
+                .bookingId(savedBooking.getId())
+                .guestId(guest.getId())
+                .unitId(savedBooking.getUnitId())
+                .startDate(savedBooking.getStartDate())
+                .endDate(savedBooking.getEndDate())
+                .subtotal(savedBooking.getTotalPrice())
+                .build();
+
         bookingStatusLogRepository.save(statusLog);
+        publishBookingCreatedAfterCommit(event);
+        publishBookingInvoiceRequestedAfterCommit(invoiceRequestedEvent);
     }
 
     @Transactional(readOnly = true)
@@ -217,5 +251,59 @@ public class BookingService {
 
     private List<BookingStatus> activeStatuses() {
         return List.of(BookingStatus.PENDING, BookingStatus.CONFIRMED);
+    }
+
+    private void publishBookingCreatedAfterCommit(BookingCreatedEvent event) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            publishBookingCreated(event);
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                publishBookingCreated(event);
+            }
+        });
+    }
+
+    private void publishBookingInvoiceRequestedAfterCommit(BookingInvoiceRequestedEvent event) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            publishBookingInvoiceRequested(event);
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                publishBookingInvoiceRequested(event);
+            }
+        });
+    }
+
+    private void publishBookingCreated(BookingCreatedEvent event) {
+        try {
+            rabbitTemplate.convertAndSend(
+                    RabbitMQConfig.SMESTAJ_EXCHANGE,
+                    RabbitMQConfig.BOOKING_CREATED_ROUTING_KEY,
+                    event
+            );
+            log.info("[RabbitMQ] Objavljen dogadjaj booking.created za booking id={}", event.getBookingId());
+        } catch (AmqpException e) {
+            log.warn("[RabbitMQ] Nije moguce objaviti dogadjaj booking.created: {}", e.getMessage());
+        }
+    }
+
+    private void publishBookingInvoiceRequested(BookingInvoiceRequestedEvent event) {
+        try {
+            rabbitTemplate.convertAndSend(
+                    RabbitMQConfig.FINANCE_EXCHANGE,
+                    RabbitMQConfig.BOOKING_INVOICE_REQUESTED_ROUTING_KEY,
+                    event
+            );
+            log.info("[RabbitMQ] Objavljen dogadjaj booking.invoice-requested za booking id={}", event.getBookingId());
+        } catch (AmqpException e) {
+            log.warn("[RabbitMQ] Nije moguce objaviti dogadjaj booking.invoice-requested: {}", e.getMessage());
+        }
     }
 }
