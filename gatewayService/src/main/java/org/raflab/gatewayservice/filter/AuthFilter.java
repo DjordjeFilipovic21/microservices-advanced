@@ -43,15 +43,9 @@ public class AuthFilter implements GlobalFilter, Ordered {
             exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
             return exchange.getResponse().setComplete();
         }
-        String traceId = exchange.getRequest().getHeaders().getFirst(TraceFilter.TRACE_HEADER);
-        String spanId  = exchange.getRequest().getHeaders().getFirst(TraceFilter.SPAN_HEADER);
-
         return webClient.get()
                 .uri("/api/auth/validate")
-                .header("X-API-KEY",apiKey)
-                .header(TraceFilter.TRACE_HEADER,  traceId != null ? traceId : "")
-                .header(TraceFilter.SPAN_HEADER,   spanId  != null ? spanId  : "")
-                .header(TraceFilter.SAMPLE_HEADER, "1")
+                .header("X-API-KEY", apiKey)
                 .retrieve()
                 .bodyToMono(ValidationResponseDto.class)
                 .flatMap(response -> {
