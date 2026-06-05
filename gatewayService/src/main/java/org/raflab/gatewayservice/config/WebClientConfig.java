@@ -12,7 +12,7 @@ public class WebClientConfig {
     private String authServiceUrl;
 
     @Bean
-    public WebClient webClient() {
-        return WebClient.builder().baseUrl(authServiceUrl).build();
+    public WebClient webClient(WebClient.Builder builder) {
+        return builder.baseUrl(authServiceUrl).build();
     }
 }
