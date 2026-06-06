@@ -144,6 +144,12 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-config</artifactId>
         </dependency>
+        <!-- Automatska propagacija trace konteksta kroz Feign pozive -->
+        <dependency>
+            <groupId>io.github.openfeign</groupId>
+            <artifactId>feign-micrometer</artifactId>
+        </dependency>
+
         <!-- RABBITMQ / AMQP - za Event-Driven Architecture -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
