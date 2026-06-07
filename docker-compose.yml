@@ -71,6 +71,15 @@ services:
     networks:
       - micro-network
 
+  discovery-server:
+    build:
+      context: ./discovery-server
+    container_name: discovery-server
+    ports:
+      - "8761:8761"
+    networks:
+      - micro-network
+
   configservice:
     build:
       context: ./ConfigService
@@ -94,7 +103,7 @@ services:
       context: .
       dockerfile: smestaj/Dockerfile
     image: smestaj:local
-    container_name: smestaj
+    # container_name je uklonjen da bi deploy.replicas mogao da radi
     environment:
       SPRING_CONFIG_IMPORT: "optional:configserver:http://configservice:8888"
       SPRING_DATASOURCE_URL: "jdbc:mysql://db-mysql:3306/smestajservis?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
@@ -109,6 +118,9 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://discovery-server:8761/eureka/"
+    deploy:
+      replicas: 3
     depends_on:
       configservice:
         condition: service_healthy
@@ -116,6 +128,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      discovery-server:
+        condition: service_started
     restart: on-failure
     networks:
       - micro-network
@@ -141,6 +155,7 @@ services:
       SPRING_RABBITMQ_PORT: 5672
       SPRING_RABBITMQ_USERNAME: guest
       SPRING_RABBITMQ_PASSWORD: guest
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://discovery-server:8761/eureka/"
     depends_on:
       configservice:
         condition: service_healthy
@@ -148,6 +163,8 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      discovery-server:
+        condition: service_started
     restart: on-failure
     networks:
       - micro-network
@@ -320,9 +337,12 @@ services:
     environment:
       SPRING_CONFIG_IMPORT: "optional:configserver:http://configservice:8888"
       AUTH_SERVICE_URL: "http://authservice:8085"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://discovery-server:8761/eureka/"
     depends_on:
       configservice:
         condition: service_healthy
+      discovery-server:
+        condition: service_started
     restart: on-failure
     networks:
       - micro-network
