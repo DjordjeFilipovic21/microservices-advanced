@@ -134,6 +134,12 @@
             <artifactId>feign-micrometer</artifactId>
         </dependency>
 
+        <!-- Eureka client - registracija u service registry -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
+        </dependency>
+
         <!-- RABBITMQ / AMQP - za Event-Driven Architecture -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -8,6 +8,9 @@ Write-Host "2. Maven build..."
 Set-Location shared-events;  mvn clean install -DskipTests -q;   Set-Location ..
 Set-Location ConfigService;  mvn clean package -DskipTests -q;   Set-Location ..
 Set-Location eureka-server;  .\mvnw.cmd clean package -DskipTests -q;   Set-Location ..
+Set-Location shared-events;    mvn clean install -DskipTests -q;   Set-Location ..
+Set-Location discovery-server; mvn clean package -DskipTests -q;   Set-Location ..
+Set-Location ConfigService;    mvn clean package -DskipTests -q;   Set-Location ..
 Set-Location AuthService;    mvn clean package -DskipTests -q;   Set-Location ..
 Set-Location gatewayService; mvn clean package -DskipTests -q;   Set-Location ..
 Set-Location smestaj;        mvn clean package -DskipTests -q;   Set-Location ..
