@@ -15,6 +15,8 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.amqp.support.converter.MessageConverter;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -114,11 +116,14 @@ public class RabbitMQConfig {
 
     @Bean
     public SimpleRabbitListenerContainerFactory rabbitListenerContainerFactory(
-            ConnectionFactory connectionFactory, MessageConverter jsonMessageConverter) {
+            ConnectionFactory connectionFactory,
+            MessageConverter jsonMessageConverter,
+            @Value("${spring.rabbitmq.listener.simple.auto-startup:true}") boolean autoStartup) {
         SimpleRabbitListenerContainerFactory factory = new SimpleRabbitListenerContainerFactory();
         factory.setConnectionFactory(connectionFactory);
         factory.setMessageConverter(jsonMessageConverter);
         factory.setObservationEnabled(true);
+        factory.setAutoStartup(autoStartup);
         return factory;
     }
 
@@ -129,6 +134,7 @@ public class RabbitMQConfig {
 
     // Kreiranje exchange, queues and binding prilikom pokretanja aplikacije
     @Bean
+    @ConditionalOnProperty(name = "rabbitmq.initialize.enabled", havingValue = "true", matchIfMissing = true)
     public ApplicationRunner initializeQueues(RabbitAdmin rabbitAdmin) {
         return args -> {
             rabbitAdmin.initialize();
