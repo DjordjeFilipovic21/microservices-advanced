@@ -26,11 +26,7 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - grafana_data:/var/lib/grafana
-    configs:
-      - source: grafana_datasources
-        target: /etc/grafana/provisioning/datasources/datasources.yaml
-      - source: grafana_dashboards
-        target: /etc/grafana/provisioning/dashboards/dashboards.yaml
+      - ./grafana/provisioning:/etc/grafana/provisioning
     depends_on:
       - loki
     networks:
@@ -359,29 +355,6 @@ services:
 volumes:
   mysql_data:
   grafana_data:
-
-configs:
-  grafana_datasources:
-    content: |
-      apiVersion: 1
-      datasources:
-        - name: Loki
-          type: loki
-          access: proxy
-          url: http://loki:3100
-          isDefault: true
-          editable: false
-  grafana_dashboards:
-    content: |
-      apiVersion: 1
-      providers:
-        - name: Default
-          orgId: 1
-          type: file
-          disableDeletion: false
-          updateIntervalSeconds: 10
-          options:
-            path: /etc/grafana/provisioning/dashboards
 
 networks:
   micro-network:
