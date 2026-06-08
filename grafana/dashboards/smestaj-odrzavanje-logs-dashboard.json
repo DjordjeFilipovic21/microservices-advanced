@@ -150,7 +150,7 @@
           },
           "editorMode": "code",
           "expr": "sum by (host) (count_over_time({app=\"smestaj-mikroservis\"} |= \"controllers.\" [$__range]))",
-          "queryType": "range",
+          "queryType": "instant",
           "refId": "A"
         }
       ],
