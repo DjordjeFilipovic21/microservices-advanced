@@ -44,6 +44,7 @@ public class WorkOrderController {
     })
     public ResponseEntity<WorkOrderDto> saveWorkOrder(
             @Valid @RequestBody WorkOrderDto workOrderDto) {
+        log.info("event=endpoint_call method=POST path=/api/workOrder/save controller=WorkOrderController action=saveWorkOrder");
         log.info("Saving work order for unit id: {}", workOrderDto.getUnitId());
         WorkOrderDto saved = workOrderService.save(workOrderDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
@@ -54,6 +55,7 @@ public class WorkOrderController {
             description = "Vraća listu svih radnih naloga")
     @ApiResponse(responseCode = "200", description = "Uspešno prikazani svi nalozi")
     public ResponseEntity<List<WorkOrderDto>> getAllWorkOrders() {
+        log.info("event=endpoint_call method=GET path=/api/workOrder/all controller=WorkOrderController action=getAllWorkOrders");
         log.info("Fetching all work orders");
         return ResponseEntity.ok(workOrderService.getAllWorkOrders());
     }
@@ -68,6 +70,7 @@ public class WorkOrderController {
     public ResponseEntity<String> getWorkOrderStatus(
             @PathVariable @Positive @Parameter(description = "ID radnog naloga", example = "1")
             Long id) {
+        log.info("event=endpoint_call method=GET path=/api/workOrder/status/{id} controller=WorkOrderController action=getWorkOrderStatus");
         log.info("Fetching status for work order id: {}", id);
         return ResponseEntity.ok(workOrderService.getCurrentStatus(id));
     }
@@ -88,6 +91,7 @@ public class WorkOrderController {
             @RequestParam(required = false)
             @Parameter(description = "Opcija beleške za radni nalog", example = "Potreban dodatni materijal")
             String notes) {
+        log.info("event=endpoint_call method=PATCH path=/api/workOrder/updateStatus/{id} controller=WorkOrderController action=updateWorkOrderStatus");
         log.info("Updating status for work order id: {}", id);
         workOrderService.updateStatus(id, notes);
         return ResponseEntity.ok("Status uspešno ažuriran");
@@ -100,6 +104,7 @@ public class WorkOrderController {
     @ApiResponse(responseCode = "200", description = "Uspešno pronađeni nalozi")
     public ResponseEntity<List<WorkOrderDto>> getWorkOrdersByUnitId(
             @PathVariable @Positive Long unitId) {
+        log.info("event=endpoint_call method=GET path=/api/workOrder/byUnit/{unitId} controller=WorkOrderController action=getWorkOrdersByUnitId");
         log.info("Fetching work orders for unit id: {}", unitId);
         List<WorkOrderDto> workOrders = workOrderService.getWorkOrdersByUnitId(unitId);
         return ResponseEntity.ok(workOrders);
@@ -110,6 +115,7 @@ public class WorkOrderController {
             description = "Vraca statistiku popravki za zadatu smeštajnu jedinicu")
     @ApiResponse(responseCode = "200", description = "Pronadjena statistika za unit")
     public ResponseEntity<MaintenanceStatisticsDto> getStatisticsByUnitId(@PathVariable @Positive Long unitId) {
+        log.info("event=endpoint_call method=GET path=/api/workOrder/statistics/{unitId} controller=WorkOrderController action=getStatisticsByUnitId");
         log.info("Fetching maintenance statistics for unit id: {}", unitId);
         return ResponseEntity.ok(workOrderService.getStatisticsByUnitId(unitId));
     }
@@ -119,6 +125,7 @@ public class WorkOrderController {
             description = "Vraca radne naloge koji su u toku")
     public ResponseEntity<List<WorkOrderDto>> getInProgressWorkOrders()
     {
+        log.info("event=endpoint_call method=GET path=/api/workOrder/inProgress controller=WorkOrderController action=getInProgressWorkOrders");
         log.info("Fetching all in-progress work orders");
         return ResponseEntity.ok(workOrderService.getAllWorkOrdersInProggress());
     }

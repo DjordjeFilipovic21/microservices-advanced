@@ -43,6 +43,7 @@ public class AvailabilityCalendarController {
     public ResponseEntity<?> addReservation(
             @Valid @RequestBody AvailabilityCalendarDto availabilityCalendarDto) {
 
+        log.info("event=endpoint_call method=POST path=/api/reserve/add controller=AvailabilityCalendarController action=addReservation");
         log.info("Adding reservation for unit type: {}", availabilityCalendarDto.getUnitType());
         availabilityCalendarDto.setUnitType(availabilityCalendarDto.getUnitType().toUpperCase());
 

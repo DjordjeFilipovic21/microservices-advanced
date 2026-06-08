@@ -3,6 +3,7 @@
 ### Compatible with: JetBrains HTTP Client, VS Code REST Client
 
 @base = http://localhost:8083
+@apiKey = RAF-ADMIN-1744320000-abc123def456-admin
 
 
 # ─────────────────────────────────────────────
@@ -33,6 +34,7 @@ GET {{base}}/api/auth/find/testuser
 ### Create Unit
 POST {{base}}/api/units/add
 Content-Type: application/json
+X-API-KEY: {{apiKey}}
 
 {
   "name": "Apartman Centar",
@@ -43,38 +45,123 @@ Content-Type: application/json
   "zip_code": "11000"
 }
 
+> {%
+    client.test("Create Unit - 201 i kreirana jedinica", function() {
+        client.assert(response.status === 201, "Ocekivan status 201, dobijen " + response.status);
+        client.assert(response.body.id !== undefined, "Odgovor mora sadrzati id kreirane jedinice");
+        client.assert(response.body.name === "Apartman Centar", "Ime kreirane jedinice se ne poklapa");
+    });
+    client.global.set("createdUnitId", response.body.id);
+%}
+
 ### Get All Units
 GET {{base}}/api/units/all
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Get All Units - 200 i lista jedinica", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(Array.isArray(response.body), "Odgovor mora biti niz jedinica");
+    });
+%}
 
 ### Get Unit by ID
 GET {{base}}/api/units/1
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Get Unit by ID - vraca jedinicu sa id=1", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(response.body.id === 1, "Vracena jedinica nema ocekivani id=1");
+    });
+%}
 
 ### Check Unit Exists
 GET {{base}}/api/units/1/exists
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Check Unit Exists - true za postojecu jedinicu", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(response.body === true, "Jedinica sa id=1 bi trebalo da postoji");
+    });
+%}
 
 ### Search Units by Name
 GET {{base}}/api/units/search?name=Apart
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Search Units by Name - 200 i lista jedinica", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(Array.isArray(response.body), "Odgovor mora biti niz jedinica");
+    });
+%}
 
 ### Find Units by Parameters
 GET {{base}}/api/units/findByParameters?type=APARTMAN&minPrice=50&maxPrice=200
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Find Units by Parameters - 200 i lista jedinica", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(Array.isArray(response.body), "Odgovor mora biti niz jedinica");
+    });
+%}
 
 ### Find Units by City
 GET {{base}}/api/units/city?city=Beograd
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Find Units by City - 200 i lista jedinica", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(Array.isArray(response.body), "Odgovor mora biti niz jedinica");
+    });
+%}
 
 ### Calculate Price for Unit
-GET {{base}}/api/units/1/calculate-price?startDate=2026-06-01&endDate=2026-06-07
+GET {{base}}/api/units/1/calculate-price?startDate=2027-06-01&endDate=2027-06-07
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Calculate Price - 200 i izracunata cena", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(typeof response.body === "number", "Cena mora biti broj");
+    });
+%}
 
 ### Get Unit with Work Orders
 GET {{base}}/api/units/1/with-work-orders
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Get Unit with Work Orders - 200", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+    });
+%}
 
 ### Get Units with Works In Progress
 GET {{base}}/api/units/unitsWithsWorksInProgress
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Get Units with Works In Progress - 200 i lista", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(Array.isArray(response.body), "Odgovor mora biti niz jedinica");
+    });
+%}
 
 ### Get City Statistics
 GET {{base}}/api/units/cityStatistics
+X-API-KEY: {{apiKey}}
 
-### Delete Unit
-DELETE {{base}}/api/units/1
+> {%
+    client.test("Get City Statistics - 200 i lista statistika", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(Array.isArray(response.body), "Odgovor mora biti niz statistika");
+    });
+%}
 
 
 # ─────────────────────────────────────────────
@@ -84,60 +171,138 @@ DELETE {{base}}/api/units/1
 ### Add Availability Calendar Entry
 POST {{base}}/api/reserve/add
 Content-Type: application/json
+X-API-KEY: {{apiKey}}
 
 {
-  "startDate": "2026-06-01",
-  "endDate": "2026-06-07",
+  "startDate": "2027-06-01",
+  "endDate": "2027-06-07",
   "reason": "Sezonska rezervacija",
   "unitName": "Apartman Centar",
   "unitType": "APARTMAN"
 }
+
+> {%
+    client.test("Add Reservation - 200 uspesno kreirana rezervacija", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+    });
+%}
 
 
 
 ### Add Price Tier
 POST {{base}}/api/priceTiers/add
 Content-Type: application/json
+X-API-KEY: {{apiKey}}
 
 {
   "name": "Letnja sezona",
   "multiplier": 1.5,
-  "startDate": "2026-06-01",
-  "endDate": "2026-08-31",
+  "startDate": "2027-06-01",
+  "endDate": "2027-08-31",
   "unitId": 1
 }
+
+> {%
+    client.test("Add Price Tier - 201 i kreirani cenovnik", function() {
+        client.assert(response.status === 201, "Ocekivan status 201, dobijen " + response.status);
+        client.assert(response.body.name === "Letnja sezona", "Ime cenovnika se ne poklapa");
+    });
+%}
 
 
 
 ### Create Work Order
 POST {{base}}/api/workOrder/save
 Content-Type: application/json
+X-API-KEY: {{apiKey}}
 
 {
   "unitId": 1,
   "status": "PENDING",
-  "scheduledFor": "2026-06-15T10:00:00",
+  "scheduledFor": "2027-06-15T10:00:00",
   "workerId": 1,
   "maintenanceTaskId": 1
 }
 
+> {%
+    client.test("Create Work Order - 201 i kreiran nalog sa statusom PENDING", function() {
+        client.assert(response.status === 201, "Ocekivan status 201, dobijen " + response.status);
+        client.assert(response.body.status === "PENDING", "Status novog naloga mora biti PENDING");
+    });
+%}
+
 ### Get All Work Orders
 GET {{base}}/api/workOrder/all
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Get All Work Orders - 200 i lista naloga", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(Array.isArray(response.body), "Odgovor mora biti niz radnih naloga");
+    });
+%}
 
 ### Get Work Order Status
 GET {{base}}/api/workOrder/status/1
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Get Work Order Status - 200", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+    });
+%}
 
 ### Update Work Order Status
 PATCH {{base}}/api/workOrder/updateStatus/1?notes=Zavrseno%20bez%20problema
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Update Work Order Status - 200", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+    });
+%}
 
 ### Get Work Orders by Unit
 GET {{base}}/api/workOrder/byUnit/1
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Get Work Orders by Unit - 200 i lista naloga", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(Array.isArray(response.body), "Odgovor mora biti niz radnih naloga");
+    });
+%}
 
 ### Get Work Order Statistics
 GET {{base}}/api/workOrder/statistics/1
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Get Work Order Statistics - 200", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+    });
+%}
 
 ### Get Work Orders In Progress
 GET {{base}}/api/workOrder/inProgress
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Get Work Orders In Progress - 200 i lista naloga", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(Array.isArray(response.body), "Odgovor mora biti niz radnih naloga");
+    });
+%}
+
+### Delete Unit (brise jedinicu kreiranu na pocetku ovog bloka, ne seed podatke)
+DELETE {{base}}/api/units/{{createdUnitId}}
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Delete Unit - 200 uspesno obrisana kreirana jedinica", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+    });
+%}
 
 
 # ─────────────────────────────────────────────
@@ -147,6 +312,7 @@ GET {{base}}/api/workOrder/inProgress
 ### Create Worker
 POST {{base}}/api/worker/save
 Content-Type: application/json
+X-API-KEY: {{apiKey}}
 
 {
   "firstName": "Marko",
@@ -154,17 +320,56 @@ Content-Type: application/json
   "speciality": "Elektrotehnicar"
 }
 
+> {%
+    client.test("Create Worker - 201 i kreiran radnik", function() {
+        client.assert(response.status === 201, "Ocekivan status 201, dobijen " + response.status);
+        client.assert(response.body.id !== undefined, "Odgovor mora sadrzati id kreiranog radnika");
+    });
+    client.global.set("createdWorkerId", response.body.id);
+%}
+
 ### Get All Workers
 GET {{base}}/api/worker/workers
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Get All Workers - 200 i lista radnika", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(Array.isArray(response.body), "Odgovor mora biti niz radnika");
+    });
+%}
 
 ### Get Workers by Speciality
 GET {{base}}/api/worker/workers?speciality=Elektrotehnicar
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Get Workers by Speciality - 200 i lista radnika", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(Array.isArray(response.body), "Odgovor mora biti niz radnika");
+    });
+%}
 
 ### Get Worker Stats by Speciality
 GET {{base}}/api/worker/statsBySpeciality
+X-API-KEY: {{apiKey}}
 
-### Delete Worker
-DELETE {{base}}/api/worker/1
+> {%
+    client.test("Get Worker Stats by Speciality - 200 i lista statistika", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(Array.isArray(response.body), "Odgovor mora biti niz statistika");
+    });
+%}
+
+### Delete Worker (brise radnika kreiranog iznad, ne radnika iz seed podataka)
+DELETE {{base}}/api/worker/{{createdWorkerId}}
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Delete Worker - 204 uspesno obrisan kreiran radnik", function() {
+        client.assert(response.status === 204, "Ocekivan status 204, dobijen " + response.status);
+    });
+%}
 
 
 # ─────────────────────────────────────────────
@@ -174,14 +379,30 @@ DELETE {{base}}/api/worker/1
 ### Create Maintenance Task
 POST {{base}}/api/maintenanceTask/save
 Content-Type: application/json
+X-API-KEY: {{apiKey}}
 
 {
   "taskName": "Servisiranje elektricnih instalacija",
   "estimatedDurationHours": 4
 }
 
+> {%
+    client.test("Create Maintenance Task - 201 i kreiran zadatak", function() {
+        client.assert(response.status === 201, "Ocekivan status 201, dobijen " + response.status);
+        client.assert(response.body.taskName === "Servisiranje elektricnih instalacija", "Naziv zadatka se ne poklapa");
+    });
+%}
+
 ### Get All Maintenance Tasks
 GET {{base}}/api/maintenanceTask/all
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Get All Maintenance Tasks - 200 i lista zadataka", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(Array.isArray(response.body), "Odgovor mora biti niz zadataka");
+    });
+%}
 
 
 # ─────────────────────────────────────────────
@@ -190,6 +411,14 @@ GET {{base}}/api/maintenanceTask/all
 
 ### Get Average Maintenance Duration for Unit
 GET {{base}}/api/maintenanceLog/avgMaintenanceDuration/1
+X-API-KEY: {{apiKey}}
+
+> {%
+    client.test("Get Average Maintenance Duration - 200 i broj sati", function() {
+        client.assert(response.status === 200, "Ocekivan status 200, dobijen " + response.status);
+        client.assert(typeof response.body === "number", "Prosecno trajanje mora biti broj");
+    });
+%}
 
 
 # ─────────────────────────────────────────────

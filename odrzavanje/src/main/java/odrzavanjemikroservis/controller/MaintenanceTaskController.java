@@ -40,6 +40,7 @@ public class MaintenanceTaskController {
     })
     public ResponseEntity<MaintenanceTaskDto> saveMaintenanceTask(
             @Valid @RequestBody MaintenanceTaskDto maintenanceTask) {
+        log.info("event=endpoint_call method=POST path=/api/maintenanceTask/save controller=MaintenanceTaskController action=saveMaintenanceTask");
         log.info("Saving maintenance task ");
         MaintenanceTaskDto saved = maintenanceTaskService.createMaintenanceTask(maintenanceTask);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
@@ -50,6 +51,7 @@ public class MaintenanceTaskController {
             description = "Vraća listu svih dostupnih zadataka održavanja")
     @ApiResponse(responseCode = "200", description = "Uspešno prikazani svi zadaci")
     public ResponseEntity<List<MaintenanceTaskDto>> getAllMaintenanceTasks() {
+        log.info("event=endpoint_call method=GET path=/api/maintenanceTask/all controller=MaintenanceTaskController action=getAllMaintenanceTasks");
         log.info("Fetching all maintenance tasks");
         return ResponseEntity.ok(maintenanceTaskService.getAllMaintenanceTasks());
     }

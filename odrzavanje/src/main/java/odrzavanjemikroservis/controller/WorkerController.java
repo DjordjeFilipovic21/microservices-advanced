@@ -45,6 +45,7 @@ public class WorkerController {
     })
     public ResponseEntity<WorkerDto> saveWorker(
             @Valid @RequestBody WorkerDto workerDto) {
+        log.info("event=endpoint_call method=POST path=/api/worker/save controller=WorkerController action=saveWorker");
         log.info("Saving worker");
         WorkerDto saved = workerService.addWorker(workerDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);
@@ -59,6 +60,7 @@ public class WorkerController {
             @Parameter(description = "Specijalnost radnika (opciono)",
                     example = "Elektrotehničar")
             String speciality) {
+        log.info("event=endpoint_call method=GET path=/api/worker/workers controller=WorkerController action=getWorkersBySpeciality");
         log.info("Fetching workers by speciality: {}", speciality);
         return ResponseEntity.ok(workerService.getWorkersBySpeciality(speciality));
     }
@@ -73,6 +75,7 @@ public class WorkerController {
     public ResponseEntity<Void> deleteWorker(
             @PathVariable @Positive @Parameter(description = "ID radnika", example = "1")
             Long id) {
+        log.info("event=endpoint_call method=DELETE path=/api/worker/{id} controller=WorkerController action=deleteWorker");
         log.info("Deleting worker id: {}", id);
         workerService.deleteWorker(id);
         return ResponseEntity.noContent().build();
@@ -82,6 +85,7 @@ public class WorkerController {
     @Operation(summary = "Izlistaj specijalnosti radnika i statistike o njima",
             description = "Izlistava specijalnosti svih radnika u sistemu sa dodatnim informacijama.")
     public ResponseEntity<List<WorkerStatisticsDto>> getStatsBySpeciality(){
+        log.info("event=endpoint_call method=GET path=/api/worker/statsBySpeciality controller=WorkerController action=getStatsBySpeciality");
         log.info("Fetching worker statistics by speciality");
         List<WorkerStatisticsDto> u = new ArrayList<>();
         u=workerService.getWorkerStatisticsBySpeciality();

@@ -33,6 +33,7 @@ public class MaintenanceLogController {
     public ResponseEntity<Double> averageUnitMaintenanceDuration(
             @PathVariable @Positive @Parameter(description = "ID jedinice/opreme", example = "101")
             Long unitId) {
+        log.info("event=endpoint_call method=GET path=/api/maintenanceLog/avgMaintenanceDuration/{unitId} controller=MaintenanceLogController action=averageUnitMaintenanceDuration");
         log.info("Fetching average maintenance duration for unit id: {}", unitId);
         double avgHours = maintenanceLogService.avgMaintenanceDurationHours(unitId);
         return ResponseEntity.ok(avgHours);

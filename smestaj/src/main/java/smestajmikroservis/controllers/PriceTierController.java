@@ -37,6 +37,7 @@ public class PriceTierController {
             @ApiResponse(responseCode = "409", description = "Cenovnik se preklapa sa postojećim")
     })
     public ResponseEntity<PriceTierDto> savePriceTier(@Valid @RequestBody PriceTierDto priceTierDto) {
+        log.info("event=endpoint_call method=POST path=/api/priceTiers/add controller=PriceTierController action=savePriceTier");
         log.info("Saving price tier: {}", priceTierDto.getName());
         PriceTierDto saved = priceTierService.savePriceTier(priceTierDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(saved);

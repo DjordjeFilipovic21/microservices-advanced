@@ -56,6 +56,7 @@ public class UnitController {
             @ApiResponse(responseCode = "429", description = "Previše zahteva - rate limit dostignut")
     })
     public ResponseEntity<UnitDto> createUnit(@Valid @RequestBody UnitDto unitDto) {
+        log.info("event=endpoint_call method=POST path=/api/units/add controller=UnitController action=createUnit");
         log.info("Creating unit: {}", unitDto.getName());
         UnitDto created = unitService.add(unitDto);
         return new ResponseEntity<>(created, HttpStatus.CREATED);
@@ -69,6 +70,7 @@ public class UnitController {
             @ApiResponse(responseCode = "404", description = "Jedinica nije pronađena")
     })
     public ResponseEntity<UnitDto> getUnitById(@PathVariable Long id) {
+        log.info("event=endpoint_call method=GET path=/api/units/{id} controller=UnitController action=getUnitById");
         log.info("Fetching unit by id: {}", id);
         return ResponseEntity.ok(unitService.getUnitById(id));
     }
@@ -76,6 +78,7 @@ public class UnitController {
     @GetMapping("/{id}/exists")
     @Operation(summary = "Proveri da li jedinica postoji")
     public ResponseEntity<Boolean> unitExists(@PathVariable Long id) {
+        log.info("event=endpoint_call method=GET path=/api/units/{id}/exists controller=UnitController action=unitExists");
         log.info("Checking existence of unit id: {}", id);
         boolean exists = unitService.existsById(id);
 
@@ -92,6 +95,7 @@ public class UnitController {
             @Size(min = 2, message = "Naziv za pretragu mora imati najmanje 2 karaktera")
             @Parameter(description = "Naziv za pretragu", example = "Apartman")
             String name) {
+        log.info("event=endpoint_call method=GET path=/api/units/search controller=UnitController action=searchUnitByName");
         log.info("Searching units by name: {}", name);
         List<UnitDto> response = unitService.findByName(name);
         return ResponseEntity.ok(response);
@@ -114,6 +118,7 @@ public class UnitController {
             @Parameter(description = "Maksimalna cena", example = "200")
             Double maxPrice) {
 
+        log.info("event=endpoint_call method=GET path=/api/units/findByParameters controller=UnitController action=findByParameters");
         log.info("Searching units by type: {}, minPrice: {}, maxPrice: {}", type, minPrice, maxPrice);
         List<UnitDto> unitDtos = unitService.searchByTypeAndPrice(type, minPrice, maxPrice);
         return ResponseEntity.ok(unitDtos);
@@ -124,6 +129,7 @@ public class UnitController {
             description = "Vraća listu svih smeštajnih jedinica")
     @ApiResponse(responseCode = "200", description = "Uspešno prikazane sve jedinice")
     public ResponseEntity<List<UnitDto>> findAll() {
+        log.info("event=endpoint_call method=GET path=/api/units/all controller=UnitController action=findAll");
         log.info("Fetching all units");
         return ResponseEntity.ok(unitService.findAll());
     }
@@ -140,6 +146,7 @@ public class UnitController {
             @Positive(message = "ID mora biti pozitivan broj")
             @Parameter(description = "ID jedinice", example = "1")
             Long id) {
+        log.info("event=endpoint_call method=DELETE path=/api/units/{id} controller=UnitController action=deleteUnit");
         log.info("Deleting unit id: {}", id);
         unitService.delete(id);
         return ResponseEntity.ok("Jedinica uspešno obrisana");
@@ -154,6 +161,7 @@ public class UnitController {
             @Size(min = 2, message = "Naziv grada mora imati najmanje 2 karaktera")
             @Parameter(description = "Naziv grada", example = "Beograd")
             String city) {
+        log.info("event=endpoint_call method=GET path=/api/units/city controller=UnitController action=findByCity");
         log.info("Fetching units by city: {}", city);
         return ResponseEntity.ok(addressService.findByCity(city));
     }
@@ -181,6 +189,7 @@ public class UnitController {
             @Parameter(description = "Datum završetka", example = "2026-05-07")
             LocalDate endDate) {
 
+        log.info("event=endpoint_call method=GET path=/api/units/{unitId}/calculate-price controller=UnitController action=calculatePrice");
         log.info("Calculating price for unit id: {}, from {} to {}", unitId, startDate, endDate);
         return ResponseEntity.ok(unitService.calculatePrice(unitId, startDate, endDate));
     }
@@ -194,6 +203,7 @@ public class UnitController {
             @ApiResponse(responseCode = "503", description = "Odrzavanje servis nije dostupan")
     })
     public ResponseEntity<UnitWithWorkOrdersDto> getUnitWithWorkOrders(@PathVariable Long unitId) {
+        log.info("event=endpoint_call method=GET path=/api/units/{unitId}/with-work-orders controller=UnitController action=getUnitWithWorkOrders");
         log.info("Fetching unit with work orders for unit id: {}", unitId);
             return ResponseEntity.ok(unitService.getUnitWithOrders(unitId));
 
@@ -204,6 +214,7 @@ public class UnitController {
     @Operation(summary = "Dohvati jedinice na kojima se trenutno odrzavaju radovi",
             description = "Vraca jedinice koje su pod radovima (IN_PROGRESS)")
     public ResponseEntity<List<UnitDto>> getUnitsWithsWorksInProgress() {
+        log.info("event=endpoint_call method=GET path=/api/units/unitsWithsWorksInProgress controller=UnitController action=getUnitsWithsWorksInProgress");
         log.info("Fetching units with work orders in progress");
         List<UnitDto> u = unitService.getUnitsWithWorksInProgress();
 
@@ -214,6 +225,7 @@ public class UnitController {
     @Operation(summary = "Dohvati statistike svih gradova",
             description = "Vraca se lista gradova sa svojim statistikama")
     public ResponseEntity<List<CityStatisticsDto>> getCityStatistics() {
+        log.info("event=endpoint_call method=GET path=/api/units/cityStatistics controller=UnitController action=getCityStatistics");
         log.info("Fetching city statistics");
         List<CityStatisticsDto> u = unitService.getCityStatistics();
         return ResponseEntity.ok(u);
