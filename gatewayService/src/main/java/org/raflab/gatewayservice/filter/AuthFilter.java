@@ -58,6 +58,7 @@ public class AuthFilter implements GlobalFilter, Ordered {
                         ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
                                 .header("X-Username", response.getUsername())
                                 .header("X-User-Roles", roles)
+                                .header("X-User-Role", roles)
                                 .header("X-Authenticated-User", response.getUsername())
                                 .build();
 

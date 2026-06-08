@@ -15,24 +15,27 @@ import java.util.Optional;
 public class RequestContextMdcFilter extends OncePerRequestFilter {
 
     private static final String TRACE_ID_HEADER = "X-Trace-Id";
+    private static final String TRACEPARENT_HEADER = "traceparent";
     private static final String AUTHENTICATED_USER_HEADER = "X-Authenticated-User";
     private static final String USER_ROLE_HEADER = "X-User-Role";
+    private static final String USER_ROLES_HEADER = "X-User-Roles";
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
-        String traceId = Optional.ofNullable(request.getHeader(TRACE_ID_HEADER))
+        String traceId = Optional.ofNullable(request.getHeader(TRACEPARENT_HEADER))
+                .map(this::extractTraceId)
                 .filter(value -> !value.isBlank())
-                .orElse("N/A");
+                .orElseGet(() -> Optional.ofNullable(MDC.get("traceId")).orElse("N/A"));
         String authenticatedUser = Optional.ofNullable(request.getHeader(AUTHENTICATED_USER_HEADER))
                 .filter(value -> !value.isBlank())
                 .orElse("anonymous");
         String userRole = Optional.ofNullable(request.getHeader(USER_ROLE_HEADER))
                 .filter(value -> !value.isBlank())
+                .or(() -> Optional.ofNullable(request.getHeader(USER_ROLES_HEADER)).filter(value -> !value.isBlank()))
                 .orElse("unknown");
 
-        MDC.put("traceId", traceId);
         MDC.put("authenticatedUser", authenticatedUser);
         MDC.put("userRole", userRole);
 
@@ -42,7 +45,13 @@ public class RequestContextMdcFilter extends OncePerRequestFilter {
         try {
             filterChain.doFilter(request, response);
         } finally {
-            MDC.clear();
+            MDC.remove("authenticatedUser");
+            MDC.remove("userRole");
         }
+    }
+
+    private String extractTraceId(String traceparent) {
+        String[] parts = traceparent.split("-");
+        return parts.length >= 2 ? parts[1] : "";
     }
 }

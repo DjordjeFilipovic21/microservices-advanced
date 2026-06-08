@@ -26,6 +26,7 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     configs:
       - source: grafana_datasources
         target: /etc/grafana/provisioning/datasources/datasources.yaml
@@ -89,6 +90,24 @@ services:
     networks:
       - micro-network
 
+  eureka-server:
+    build:
+      context: .
+      dockerfile: eureka-server/Dockerfile
+    image: eureka-server:local
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    restart: on-failure
+    networks:
+      - micro-network
+
   smestaj:
     build:
       context: .
@@ -111,6 +130,8 @@ services:
       SPRING_RABBITMQ_PASSWORD: guest
     depends_on:
       configservice:
+        condition: service_healthy
+      eureka-server:
         condition: service_healthy
       db-mysql:
         condition: service_healthy
@@ -171,6 +192,8 @@ services:
     depends_on:
       configservice:
         condition: service_healthy
+      eureka-server:
+        condition: service_healthy
       db-mysql:
         condition: service_healthy
     restart: on-failure
@@ -182,7 +205,6 @@ services:
       context: .
       dockerfile: avanture-service/Dockerfile
     image: avanture-service:local
-    container_name: avanture-service
     environment:
       SPRING_CONFIG_IMPORT: "optional:configserver:http://configservice:8888"
       SPRING_DATASOURCE_URL: "jdbc:mysql://db-mysql:3306/avantureservis?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
@@ -201,11 +223,15 @@ services:
     depends_on:
       configservice:
         condition: service_healthy
+      eureka-server:
+        condition: service_healthy
       db-mysql:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
     restart: on-failure
+    deploy:
+      replicas: 3
     networks:
       - micro-network
 
@@ -214,7 +240,6 @@ services:
       context: .
       dockerfile: vodici-service/Dockerfile
     image: vodici-service:local
-    container_name: vodici-service
     environment:
       SPRING_CONFIG_IMPORT: "optional:configserver:http://configservice:8888"
       SPRING_DATASOURCE_URL: "jdbc:mysql://db-mysql:3306/vodiciServis?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
@@ -233,11 +258,15 @@ services:
     depends_on:
       configservice:
         condition: service_healthy
+      eureka-server:
+        condition: service_healthy
       db-mysql:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
     restart: on-failure
+    deploy:
+      replicas: 3
     networks:
       - micro-network
 
@@ -323,6 +352,8 @@ services:
     depends_on:
       configservice:
         condition: service_healthy
+      eureka-server:
+        condition: service_healthy
     restart: on-failure
     networks:
       - micro-network
@@ -346,11 +377,24 @@ configs:
       apiVersion: 1
       datasources:
         - name: Loki
+          uid: loki
           type: loki
           access: proxy
           url: http://loki:3100
           isDefault: true
           editable: false
+        - name: MySQL
+          uid: mysql
+          type: mysql
+          access: proxy
+          url: db-mysql:3306
+          user: root
+          database: avantureservis
+          secureJsonData:
+            password: root
+          jsonData:
+            maxOpenConns: 10
+            maxIdleConns: 5
   grafana_dashboards:
     content: |
       apiVersion: 1
@@ -361,7 +405,7 @@ configs:
           disableDeletion: false
           updateIntervalSeconds: 10
           options:
-            path: /etc/grafana/provisioning/dashboards
+            path: /var/lib/grafana/dashboards
 
 networks:
   micro-network:
